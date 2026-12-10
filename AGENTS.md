@@ -1,7 +1,8 @@
-# VeyraMC の開発規約
+# VeyraMC Development Rules
 
-- Cargo と `Cargo.lock` を CLI、IDE、CI で共用する。変更後は [開発手順](docs/development.md#検証) に従って `tools/verify.ps1` を実行する。
-- UI イベントループをブロックしない。[基本設計](docs/architecture.md) と [Rust コード規約](docs/coding-standards.md) に従い、依存関係や対応環境の重要な変更は [技術選定](docs/technology.md) に記録する。
-- 認証情報、実運用のサーバー設定、ユーザー固有のパス、IDE のローカル設定をコミットしない。外部から追加するアセットには出典とライセンスを添える。
-- ReaQwQ が指示したエージェント作業には [オーナーの運用](docs/repository.md#オーナーと外部-contributor) を適用する。コミット前にステージ済み差分を確認し、英語の Conventional Commits で変更内容を記述する。履歴整理や force push にはオーナーの明示承認が必要。
-- リリースを行う場合は [リリース手順](docs/release.md) に従う。
+- English is the primary repository language. Keep paired English and Japanese documents in sync within the same change and link both versions. Use English for agent instructions, changelog entries, issue and PR templates, commit messages, and source comments. Report work to the owner in Japanese. See the [language policy](docs/repository.md#language-policy).
+- Use Cargo and `Cargo.lock` across CLI, IDE, and CI. Run `tools/verify.ps1` as described in [Development Guide](docs/development.md#verification).
+- Keep blocking work off the UI event loop. Follow the [architecture](docs/architecture.md) and [Rust coding standards](docs/coding-standards.md). Record significant dependency or platform decisions in [Technology Choices](docs/technology.md).
+- Keep credentials, production server configuration, user-specific paths, and local IDE settings out of commits. Record the source and license for third-party assets.
+- For requests from ReaQwQ, review the staged diff and verification results and make an English Conventional Commit. A PR is optional for owner work. See the [owner workflow](docs/repository.md#owner-delivery-checklist).
+- History rewrites, force pushes, tags, and releases require separate explicit instructions. Get the owner's final approval before any remote history rewrite. Follow the [release procedure](docs/release.md#release-procedure) for authorized releases.

@@ -1,17 +1,17 @@
 name: Feature Request
-description: 新しい機能や既存機能の改善を提案する
+description: Suggest a new feature or an improvement
 body:
   - type: textarea
     id: use-case
     attributes:
-      label: 利用場面と解決したい課題
-      description: 誰がどのような操作で困っているかを記載してください。
+      label: Use case and problem
+      description: Describe who encounters the problem and during which operation.
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
-      label: 期待する動作
-      description: 提案が満たすべき条件を記載してください。
+      label: Expected behavior
+      description: Describe the conditions the proposal should satisfy.
     validations:
       required: true

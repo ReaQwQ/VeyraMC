@@ -25,7 +25,7 @@ Windows x64. Running the app requires an OpenGL-capable graphics driver.
 
 ## Build and run
 
-Set up the [Windows toolchain](docs/development.md#開発環境とセットアップ), then run these commands from the repository root:
+Set up the [Windows toolchain](docs/development.md#environment-and-setup), then run these commands from the repository root:
 
 ```powershell
 cargo build --locked
@@ -39,6 +39,8 @@ Use VeyraMC only on servers you administer or in test environments where you hav
 ## Documentation
 
 [Product specification](docs/product-specification.md) · [Protocol compatibility](docs/protocol-compatibility.md) · [Architecture](docs/architecture.md)
+
+English and Japanese versions are available for each guide.
 
 ## Contributing
 

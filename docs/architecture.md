@@ -1,56 +1,58 @@
-# 基本設計と開発方針
+# Architecture and Development Approach
 
-## 現在の構成
+[日本語](architecture.ja.md)
 
-`src/main.rs` で eframe を起動し、OS 標準の装飾を持つウィンドウを開く。ここでイベントループ、OpenGL コンテキスト、egui の初期描画を確認できる。静的資産を追加する場合は `assets/` に置く。`tests/` はアプリ外部から検証できる振る舞いの統合テストに使用する。
+## Current Structure
 
-## 機能を追加するときの境界
+`src/main.rs` starts eframe and opens a window with native OS decorations. This exercises the event loop, OpenGL context, and initial egui rendering. Put static assets in `assets/` when needed. Use `tests/` for integration tests of behavior observable from outside the application.
 
-[製品仕様](product-specification.md) を単一の Cargo パッケージ内で段階的に実装する。下表は責務の境界を示す。機能に着手した時点で必要なモジュールを追加する。
+## Feature Boundaries
 
-| 責務 | 所有するデータと公開する境界 |
+Implement the [product specification](product-specification.md) incrementally in a single Cargo package. Add modules when work starts on the features that need them.
+
+| Responsibility | Owned data and interfaces |
 | --- | --- |
-| UI | egui のウィンドウ、ページ、選択、検索、入力中の値と表示用スナップショット。操作要求を作成してアプリ層に渡し、結果を描画する。[UI 設計](ui-design.md) |
-| アプリ | クライアント・サーバー・アカウント・プロファイルの関連、セッション起動・停止、操作の可否と結果。組み立ては起動箇所に置く。ゲーム側の状態を読み取り用に投影し、UI フレームで I/O を待たない。 |
-| 通信 | ソケットと接続状態、認証・フレーミング・版別のデコード。受信内容をゲーム処理へ渡し、ゲームの操作意図を現在の状態に合うパケットへ変換する。[プロトコル互換性](protocol-compatibility.md) |
-| ゲーム状態 | セッションごとのプレイヤー、チャンク、エンティティ、インベントリ、チャット、Navigation、Utility。egui と永続化形式から独立した型を使う。 |
-| データ管理・診断 | バージョン付き設定の入出力、資格情報保管への接続、ログの分類と有界保持。UI と書き出しには公開可能なデータだけを渡す。 |
+| UI | egui windows, pages, selections, search, draft input, and display snapshots. Send operation requests to the application layer and render results. [UI design](ui-design.md) |
+| Application | Relationships between clients, servers, accounts, and profiles, plus session startup, shutdown, operation availability, and results. Wire components together at startup. Project game state for read-only use and keep I/O waits out of UI frames. |
+| Networking | Sockets, connection state, authentication, framing, and version-specific decoding. Pass incoming data to game logic and translate game operations into packets appropriate for the current state. [Protocol compatibility](protocol-compatibility.md) |
+| Game state | Session-local player, chunk, entity, inventory, chat, Navigation, and Utility state. Use types independent of egui and persistence formats. |
+| Storage and diagnostics | Versioned settings I/O, integration with credential storage, log classification, and bounded retention. Supply the UI and exports only with data suitable for disclosure. |
 
-## 状態と並行処理
+## State and Concurrency
 
-- クライアントの永続的な ID は認証アカウントや表示名から独立させる。再接続では同じクライアント ID に新しいセッション世代を割り当てる。操作要求は対象 ID・世代と要求 ID を持ち、送信直前に世代と権限、接続段階、必要なデータを再確認する。結果は要求ごと・クライアントごとに返す。表示用の状態更新はセッション内の発行順で適用し、古い世代の更新や完了通知を破棄する。経路探索など発行順に戻らない非同期処理に限り、計算元の状態を結果受理時に照合する。
-- セッション内の通信とゲーム状態を一つのタスクの所有下に置き、受信とローカル操作を順序付ける。操作キューは有界とし、満杯なら混雑を返す。停止や切断は通常キューの排出待ちに依存しない。位置など頻繁に変わる表示は最新値を集約して渡し、接続結果や操作失敗の通知は診断ログの詰まりで欠落させない。フィードには欠落・破棄の件数を表示する。
-- ネットワークには専用スレッド上の Tokio current-thread を第一候補とする。UI の単一イベントループとは別に I/O とタイマーを駆動でき、少数の接続でスレッド数を抑えられる。runtime や依存の採用は接続 Issue で確定する。経路探索はネットワークと UI を停滞させないよう有界のワーカーに渡し、結果受理時にセッション・ディメンションと経路の有効性を再確認する。その他の処理の分離や並列化は負荷測定に従う。
-- 停止時は新規操作の受け付けを止め、移動・Utility を中断し、ソケットとワーカーを閉じる。保存要求の完了を期限付きで確認し、未保存・失敗を表示する。別クライアントの例外は個別の状態へ反映する。UI をブロックする待機や、切断後の操作の自動再送を避ける。
+- Give each client a persistent ID independent of its account and display name. Assign a new session generation to that ID on reconnect. Requests carry the target ID, generation, and request ID. Recheck the generation, permission, connection phase, and required data just before sending. Return results per request and per client. Apply display updates in session emission order and discard updates and completions from older generations. For work that can finish out of order, such as pathfinding, check its input state when accepting the result.
+- Give one task ownership of each session's networking and game state so it can order incoming data and local operations. Bound the operation queue and report when it is full. Stop and disconnect must work without waiting for the regular queue to drain. Coalesce frequently changing display values such as position. Keep connection results and operation failures visible when diagnostic logging backs up. Show missing or dropped counts in the feed.
+- The first networking candidate is Tokio's current-thread runtime on a dedicated thread. This runs I/O and timers separately from the single UI event loop and keeps thread counts low for a few connections. Settle the runtime and dependency in the connection issue. Send pathfinding to a bounded worker to keep networking and UI responsive. Recheck the session, dimension, and path when accepting a result. Use load measurements to decide where else to isolate or parallelize work.
+- At shutdown, stop accepting operations, cancel movement and Utility actions, and close sockets and workers. Wait for saves within a deadline and report unsaved data or failures. Reflect failures in the affected client's state. Keep waits off the UI thread and require a new request for operations interrupted by a disconnect.
 
-## ゲーム内状態
+## Game State
 
-- **World** は現在のディメンションと受信済みチャンクだけを保持する。チャンクの更新・アンロードとディメンション変更で適切に無効化する。エンティティ ID はセッション・ディメンションの範囲で扱い、プレイヤーのプロファイルとワールド上の実体を区別する。簡易マップは表示範囲に必要な要約を読む。未受信領域は不明として表示する。
-- **Inventory** はサーバーのコンテナ識別子、状態番号、スロット順、更新の種類を版別に解釈し、初期スナップショットと差分を結合する。ウィンドウを閉じたら対応する状態を破棄し、古い更新で再表示しない。Utility の装備操作も権威あるサーバー更新を受けて確定とする。Inventory 画面の手動ドラッグ操作は製品仕様に含まれない。
-- **Chat** は表示・装飾の共通コンポーネントを保持し、元表現は診断ポリシーに従って選択的に保存する。翻訳キーを解決できない場合は安全な代替表示を使う。clickEvent と hoverEvent は検査対象として表示し、受信メッセージからコマンド実行や外部リンク起動を行わない。送信・署名の条件は [認証とサーバーポリシー](protocol-compatibility.md#認証とサーバーポリシー) に従う。
-- **Navigation** は読み込み済みのワールドを基に、徒歩で成立する経路を求める。最初は探索範囲と計算量を制限した A* を候補とし、足場、頭上空間、衝突形状、高低差をワールドと移動規則から判定する。通れることを確認できない領域は探索対象外。既知領域での到達不能と、領域未受信・計算予算枯渇による探索不能を区別する。実行中もブロック更新とサーバー位置補正に従い、経路が無効なら停止または上限付きで再計画する。目的座標へ直接位置を設定しない。
+- **World** retains the current dimension and received chunks. Invalidate data when chunks update or unload and when the dimension changes. Scope entity IDs to the session and dimension. Distinguish a player's profile from their in-world entity. The simplified map reads summaries for the visible area and marks unreceived areas as unknown.
+- **Inventory** interprets container IDs, state IDs, slot order, and update types by version. Combine the initial snapshot with incremental changes. Discard window state on close and keep late updates from reopening the view. Confirm equipment changes initiated by Utility only after an authoritative server update. The product scope covers inventory viewing and excludes manual dragging.
+- **Chat** retains a common component model for display and formatting and selectively stores the source representation under the diagnostics policy. Use a safe fallback for unresolved translation keys. Show clickEvent and hoverEvent for inspection, keeping commands and external links in received messages inert. See [Authentication and Server Policy](protocol-compatibility.md#authentication-and-server-policy) for sending and signing.
+- **Navigation** finds walkable routes through loaded terrain. The initial candidate is A* with bounds on search area and compute. Determine footing, headroom, collision shapes, and elevation changes from world state and movement rules. Exclude areas whose walkability is unknown. Distinguish an unreachable destination in known terrain from an incomplete search caused by missing data or a depleted compute budget. Respect block updates and server position corrections during movement. Stop or replan within bounds if a path becomes invalid. Reach the destination without directly setting the position.
 
 ## Utility
 
-初期は組み込みモジュール一覧に、ID とカテゴリを定義する。UI は共通の一覧と稼働状態表示を利用し、設定入力と前提条件は各機能に置く。クライアントごとに永続化する設定と、現セッションで実際に有効かどうかを区別する。プロファイルの読込や再接続によって、自動操作を無断で開始しない。
+Give built-in modules IDs and categories. Use a shared list and running-state display, keeping settings inputs and prerequisites with each feature. Separate a client's saved preferences from what is active in its current session. Loading a profile or reconnecting requires explicit user intent before starting automation.
 
-状態は無効、待機、実行、競合による停止、失敗を区別する。移動、姿勢、使用中のアイテム、装備など排他的な操作は、同じクライアント内の一箇所で決める。明示した停止を優先し、手動操作や MoveCoords と競合する自動処理は理由付きで待機または停止する。両立できない設定は最後に適用した側で暗黙に上書きせず、適用前に示す。AutoRespawn は死亡状態、MobDefense は許可環境と敵対 Mob の判定を条件にし、プレイヤーは対象から除外する。HealthAlert と DeathLogger は観測イベントとして扱う。テストではスケジューラの順序を固定し、二重操作の抑止と停止後の無操作を観測する。
+Distinguish disabled, waiting, running, stopped by a conflict, and failed states. Resolve exclusive operations such as movement, stance, item use, and equipment in one place per client. Prioritize explicit stop requests. Pause or stop automation that conflicts with manual operations or MoveCoords and show the reason. Present incompatible settings before applying them to prevent silent overrides. AutoRespawn requires the player to be dead. MobDefense requires an authorized environment and a hostile mob, with players excluded. HealthAlert and DeathLogger produce observational events. Test with fixed scheduling order and verify suppression of duplicate actions and inactivity after stop.
 
-## データ管理と診断
+## Storage and Diagnostics
 
-| データ | 保管と復旧 |
+| Data | Storage and recovery |
 | --- | --- |
-| 設定、ウィンドウ、サーバー、クライアント、アカウント参照、Utility と Profiles | OS のアプリ用ディレクトリにスキーマ版付きで保存する。候補は Serde + TOML と `ProjectDirs`。同じディレクトリの一時ファイルへ書き、検証後に置き換える。Windows で置換・失敗時の復旧を検証する。破損した原本を温存し、安全な既定値または読み取り専用で開く。未知のスキーマ版は旧版で上書きしない。 |
-| 認証情報 | Windows の資格情報ストアを候補とする。設定にはアカウント参照と表示に必要な情報だけを置く。保存できない場合は理由を表示し、平文へ自動切替しない。削除時はセッションと永続的な資格情報の両方を扱い、処理結果を表示する。 |
-| インポート・エクスポート | Profiles は Utility 設定とスキーマ版を対象とする。取込はサイズと値の範囲、参照整合性、名前衝突を保存前に検証する。未知版や不正値は既存設定へ部分適用しない。資格情報と接続先の機密情報は含めない。診断のエクスポートは明示操作で行う。 |
-| 履歴とキャッシュ | チャンク・エンティティはセッション終了やディメンション変更で破棄する。診断の履歴にはプロセス全体の上限を設け、古いものから破棄する。メモリがレコードサイズに左右される履歴はバイト数も制限し、一部のクライアントに偏る場合はクライアント別上限を追加する。上限は [計測と受け入れ基準](implementation-plan.md#計測と受け入れ基準) で確定する。 |
+| Settings, windows, servers, clients, account references, Utility, and Profiles | Save schema-versioned data in the OS application directory. Serde + TOML and `ProjectDirs` are candidates. Write a temporary file in the same directory and replace the original after validation. Test replacement and failure recovery on Windows. Preserve corrupted originals and open with safe defaults or in read-only mode. Protect unknown schema versions from being overwritten by older versions. |
+| Credentials | Windows credential storage is the candidate. Keep only account references and necessary display data in settings. Report storage failures and avoid a silent plaintext fallback. On removal, handle the session and stored credentials, and report the result. |
+| Import and export | Profile exchange covers Utility settings and the schema version. Validate size, value ranges, references, and naming conflicts before saving. Reject unknown versions or invalid values before applying changes. Exclude credentials and sensitive connection information. Diagnostic exports require an explicit action. |
+| History and caches | Discard chunks and entities on session end or dimension change. Bound process-wide diagnostic history and drop the oldest entries first. Cap bytes where record sizes affect memory use, and add per-client limits if one client can crowd out others. Set limits using the [measurement and acceptance criteria](implementation-plan.md#measurement-and-acceptance-criteria). |
 
-Packet Log は既定で未記録。明示的に記録を開始したセッションについて、まず時刻・方向・種類・サイズなどのメタデータと整形済みデコード結果を扱う。Raw / Hex は安全性を確認した種類・用途にだけ許可し、認証・鍵・トークン、未知や未分類のペイロードは収集点で内容を除外する。本文、識別子、サーバー情報を含むデータは表示・コピー・書き出しごとに同じ分類とマスキングを使う。機密部分を除くと元バイト列を保証できない場合は「省略」と示す。全パケットのキャプチャは解析能力を上げるが秘密も保持してしまうため採用しない。
+Packet Log starts with recording off. For sessions explicitly selected for recording, retain metadata such as time, direction, type, and size, plus sanitized decoded results. Permit Raw / Hex only for reviewed types and uses. At collection, omit authentication data, keys, tokens, and unknown or unclassified payloads. Apply the same classification and masking when displaying, copying, or exporting content, identifiers, or server information. Mark content as omitted when redaction prevents preserving the original bytes. Raw capture of every packet would provide more detail and retain secrets, so capture is limited to reviewed data.
 
-Console は構造化したレベル・操作・クライアント情報の範囲で検索できる。Developer Inspector はスナップショットを読み取る。Profiler はプロセス CPU とメモリを表示更新より低い頻度で取得し、UI とバックグラウンドの時間を有界な時系列で集計する。計測自体のコストも評価する。
+Console searches structured levels, operations, and client information. Developer Inspector reads snapshots. Profiler samples process CPU and memory less frequently than display refresh and aggregates UI and background timings in bounded time series. Measure its own overhead.
 
-## 変更の検証
+## Verifying Changes
 
-振る舞いの単体テストは対象コードの近くに置く。通信機能では通常テストを実サーバーやその認証情報に依存させず、プロトコル境界のローカルテストで正常系と失敗を検証する。ウィンドウや描画の変更は、対象 OS での起動、表示、終了を確認する。性能上の判断では OS、GPU、ウィンドウ条件、データ量を揃えて変更前後を測る。
+Place behavior unit tests close to the code. Use local protocol-boundary tests for successful and failed networking behavior. Keep routine tests independent of real servers and their credentials. For startup or rendering changes, check window startup, display, and shutdown on the target OS. Compare performance before and after with the OS, GPU, window conditions, and data volume held constant.
 
-依存関係、対応 OS、描画方式など継続的に影響する決定を変更した場合は、[技術選定](technology.md) に変更理由と再評価条件を記録する。
+Record the reason and reconsideration criteria for longer-term decisions about dependencies, supported operating systems, or rendering in [Technology Choices](technology.md).

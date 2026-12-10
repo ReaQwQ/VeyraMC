@@ -1,15 +1,17 @@
-# バージョンとリリース
+# Versioning and Releases
 
-## バージョン
+[日本語](release.ja.md)
 
-`Cargo.toml` の `package.version` をアプリのバージョンの定義元とし、`MAJOR.MINOR.PATCH` を使う。1.0.0 以降は公開仕様の非互換変更で MAJOR、後方互換の機能追加で MINOR、後方互換の修正で PATCH を上げる。初期開発の `0.y.z` では機能追加や非互換変更で MINOR、互換性のある修正で PATCH を上げる。非互換変更は変更履歴に影響と移行方法を記す。[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
+## Versioning
 
-初期化時のタグは作成しない。タグは公開するリリースごとに一つ作り、`vMAJOR.MINOR.PATCH` の形式にする。
+`package.version` in `Cargo.toml` is the source of truth for the application version, in `MAJOR.MINOR.PATCH` format. From 1.0.0, bump MAJOR for incompatible changes to the public contract, MINOR for backward-compatible features, and PATCH for backward-compatible fixes. During `0.y.z` development, bump MINOR for new features or incompatible changes and PATCH for compatible fixes. Document the impact and migration steps for incompatible changes in the changelog. [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
-## リリース手順
+Reserve tags for published releases and create one `vMAJOR.MINOR.PATCH` tag per release. Tag creation and publication require explicit authorization.
 
-1. リリースの変更で `Cargo.toml` の版を確定し、`cargo update --workspace` でロックファイルを同期する。差分に意図しない依存更新がないことを確認する。初回リリースの版として現在の開発版の番号を使う場合は、その番号を確認する。
-2. [CHANGELOG.md](../CHANGELOG.md) の公開対象を `## MAJOR.MINOR.PATCH - YYYY-MM-DD` へ移し、今後の変更用に `Unreleased` を残す。リリースノートはこの節から作る。
-3. [通常の検証](development.md#検証) と CI を通す。リリースするコミットで `cargo build --release --locked` を実行し、対象環境で配布用の実行ファイルを起動・終了できることを確認する。
-4. リリースの変更が `main` に入った後、公開権限を持つメンテナーが、対象コミット上のマニフェスト、Cargo.lock のアプリの版、変更履歴の見出しを照合する。対象コミットに注釈付きの `vMAJOR.MINOR.PATCH` タグを作成し、同じタグで GitHub Release を公開する。配布物があれば、検証したリリースビルドを添付する。
-5. 公開したタグと成果物は固定する。訂正が必要な場合は、修正内容に応じた新しいバージョンを発行する。
+## Release Procedure
+
+1. Set the release version in `Cargo.toml` and synchronize the lockfile with `cargo update --workspace`. Review the diff for unintended dependency updates. If the first release uses the current development version, confirm that number.
+2. Move the entries being released in [CHANGELOG.md](../CHANGELOG.md) under `## MAJOR.MINOR.PATCH - YYYY-MM-DD` and keep `Unreleased` for future changes. Use the versioned section for the release notes.
+3. Pass the [usual verification](development.md#verification) and CI. Run `cargo build --release --locked` at the release commit and verify that the resulting executable opens and exits on the target platform.
+4. After the release change is on `main`, a maintainer with publication rights checks that the manifest, the application version in `Cargo.lock`, and the changelog heading agree. Create an annotated `vMAJOR.MINOR.PATCH` tag on that commit and publish the GitHub Release from that tag. Attach verified distribution builds when available.
+5. Keep published tags and artifacts fixed. Publish a new version for corrections, with the appropriate version bump.

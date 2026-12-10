@@ -1,13 +1,9 @@
-# Contributing / VeyraMC への参加
+# Contributing
 
-## External contributors
+[日本語](CONTRIBUTING.ja.md)
 
-Use [Issues](https://github.com/ReaQwQ/VeyraMC/issues) for bug reports and proposals. Submit changes to `main` in a pull request from a fork or a working branch. Run the shared verification script and describe the change and test results in the PR. The owner reviews and squash-merges changes after CI passes. [Development guide](docs/development.md) · [Repository workflow](docs/repository.md)
+Report bugs and suggest changes in [Issues](https://github.com/ReaQwQ/VeyraMC/issues). External contributors submit a PR to `main` from a fork or a working branch. Follow the [coding standards](docs/coding-standards.md), run the [shared checks](docs/development.md#verification), and describe the change and test results in the PR. The owner reviews and squash-merges contributions after CI passes.
 
-Report suspected vulnerabilities through the private channel in [SECURITY.md](SECURITY.md).
+The owner and agents acting on the owner's request follow the [owner delivery checklist](docs/repository.md#owner-delivery-checklist). PRs are optional for this work. Keep paired English and Japanese documents up to date in the same change. [Language policy](docs/repository.md#language-policy)
 
-## 外部 Contributor
-
-不具合や提案は [Issues](https://github.com/ReaQwQ/VeyraMC/issues) へ。変更は fork または作業ブランチから `main` 向けの PR にまとめ、共通検証を実行したうえで変更理由と検証結果を記載してください。CI が通過したら、オーナーがレビューし squash merge します。 [開発手順](docs/development.md) · [リポジトリ運用](docs/repository.md)
-
-脆弱性の疑いがある場合は [SECURITY.md](SECURITY.md) の非公開窓口を利用してください。
+Report suspected vulnerabilities privately using [SECURITY.md](SECURITY.md).

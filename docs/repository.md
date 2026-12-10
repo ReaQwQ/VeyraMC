@@ -1,29 +1,43 @@
-# リポジトリ運用
+# Repository Workflow
 
-## オーナーと外部 Contributor
+[日本語](repository.ja.md)
 
-- **オーナー（ReaQwQ）** は `main` に直接コミットし、通常の fast-forward push ができる。Issue、作業ブランチ、PR は任意。コミット前の差分確認とローカル検証は必須で、オーナーが指示したエージェント作業にも同じ運用を適用する。直接 push 後も CI が実行される。
-- **外部 Contributor** は fork または権限のある作業ブランチから `main` 向けの PR を作る。GitHub は PR、必須 CI、[CODEOWNERS](../.github/CODEOWNERS) のオーナー承認を要求する。リポジトリの書き込み権限があっても、オーナー以外の `main` への直接 push は不可。
-- 作業ブランチを使う場合は最新の `main` を基点とし、`<type>/<番号>-<短い英語の説明>` を使う。Issue に紐づかない作業では番号を省略できる。例は `fix/42-handle-timeout` と `docs/update-setup`。
+## Language Policy
 
-## コミット
+English is the repository's primary language. Keep `README.md`, ordinary Markdown under `docs/`, `CONTRIBUTING.md`, and `SECURITY.md` paired with Japanese `.ja.md` versions. Link each pair in both directions and update both files in the same change. Preserve requirements, decisions, constraints, and implementation status across languages. Link to the matching language when available and share language-independent files.
 
-Conventional Commits 1.0.0 を採用する。件名は英語の `<type>(<scope>): <description>` とし、`fix(config): preserve unknown settings` のように範囲と変更内容を明示する。種類は変更に合わせて `feat`、`fix`、`docs`、`refactor`、`test`、`build`、`ci`、`chore` などを使う。互換性を壊す変更は本文の末尾に `BREAKING CHANGE:` フッターを付け、影響と移行方法を英語で記す。[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+Use English for `AGENTS.md`, `CHANGELOG.md`, issue and PR templates, commit messages, and source comments. AI agents report their work to the owner in Japanese.
 
-1 コミットを 1 つの論理的な変更にまとめる。件名は実際の変更を具体的かつ簡潔に記述し、Phase 番号、作業段階、AI への指示内容を入れない。コミット前に `git diff --cached` と [ローカル検証](development.md#検証) の結果を確認する。ロックファイルや設定を更新した場合は同じ差分で確認する。利用者や開発者に影響する変更は [CHANGELOG.md](../CHANGELOG.md) の `Unreleased` に追記する。
+## Owner and External Contributors
 
-## PR、レビュー、マージ
+- **Owner (ReaQwQ):** Commit directly to `main` and use ordinary fast-forward pushes. Issues, working branches, and PRs are optional. The same workflow applies to agents acting on the owner's request.
+- **External contributors:** Open a PR against `main` from a fork or a working branch you can write to. GitHub requires a PR, passing CI, and owner approval through [CODEOWNERS](../.github/CODEOWNERS). The owner is the sole exception to the direct-push restriction on `main`.
+- If you use a working branch, start from current `main` and use `<type>/<issue-number>-<short-English-description>`. Omit the number for work without an issue. Examples are `fix/42-handle-timeout` and `docs/update-setup`.
 
-1. PR の英語タイトルはコミット件名の形式に揃える。関連 Issue がある場合は、本文に `Closes #42` または `Refs #42` の形式で記載する。
-2. PR テンプレートに変更理由、検証結果、互換性への影響を記入する。レビューでは意図した動作、回帰の範囲、テスト、依存関係や互換性の変化を確認する。
-3. 外部 Contributor の PR は `Verify (Windows x64)` の成功、オーナーの承認、レビュー指摘の解決を経て squash merge する。squash 後の件名もコミット規約に合わせ、必要なフッターを引き継ぐ。マージ後は作業ブランチを削除する。
+## Owner Delivery Checklist
 
-## 履歴の保護
+1. Make the requested changes and review the diff.
+2. Run [local verification](development.md#verification) and any checks specific to the change. Review the staged diff and commit with Conventional Commits.
+3. Use a standard fast-forward push when publishing owner work. GitHub Actions runs after a push to the default branch.
 
-通常運用では公開済みの履歴を書き換えず、force push を行わない。`main` の force push と削除は GitHub の独立した Ruleset でオーナーを含めて禁止する。履歴整理を例外として行う場合は、復元できるローカルバックアップと整理前後の差分を確認し、リモート更新前にオーナーの最終承認を得る。承認済みの更新は確認したリモート SHA を指定する `--force-with-lease` を使い、その直後に通常の保護へ戻す。
+## Commits
 
-## 依存関係と CI
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Write English subjects in the form `<type>(<scope>): <description>`, for example `fix(config): preserve unknown settings`. Choose a type that describes the change, such as `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, or `chore`. For incompatible changes, add an English `BREAKING CHANGE:` footer with the impact and migration steps.
 
-Dependabot は Cargo と GitHub Actions の更新を週次で確認する。更新 PR は手動変更と同様にレビューし、互換性、lockfile または Action の参照先、CI 結果を確認する。CI のトークン権限は読み取りに限定し、外部 Action は完全なコミット SHA で参照する。
+Keep one logical change per commit and describe the change itself concisely. Leave phase numbers, work stages, and instructions to an AI out of the subject. Review `git diff --cached` and local check results before committing. Include lockfile and configuration changes in that review. Record changes affecting users or developers under `Unreleased` in [CHANGELOG.md](../CHANGELOG.md).
 
-公開後に GitHub の Dependabot alerts が有効な場合は、脆弱性の確認に使用する。定期検査を追加する判断は、検出したいリスクと通知の運用先が決まった時点で行う。[SECURITY.md](../SECURITY.md) に非公開の報告手順を記載する。
+## Pull Requests, Review, and Merge
+
+1. Give the PR an English title in the commit format. When there is a related issue, use `Closes #42` or `Refs #42` in the body.
+2. Use the template to explain the change, verification results, and compatibility impact. Review intended behavior, regressions, tests, dependencies, and compatibility.
+3. The owner squash-merges external PRs after `Verify (Windows x64)` passes, owner approval is recorded, and review threads are resolved. Keep the squash subject in the commit format, preserve any required footers, and delete the working branch after merge.
+
+## History Protection
+
+Preserve published history in normal development. A separate GitHub ruleset blocks force pushes and deletion on `main` for everyone, including the owner. For any explicitly authorized maintenance exception, create a restorable local backup, verify the final tree is unchanged, present the proposed history, and get the owner's final approval before updating the remote. Pin the confirmed remote SHA in `--force-with-lease` and restore normal protection immediately afterward. Ordinary development does not use this exception.
+
+## Dependencies and CI
+
+Dependabot checks Cargo and GitHub Actions weekly. Review its PRs like manual changes, including compatibility, the lockfile or Action reference, and CI. Workflow tokens are read-only and external Actions are pinned to full commit SHAs.
+
+Use Dependabot alerts to review vulnerabilities when enabled. Consider periodic scans once the risks to monitor and the notification channel are defined. See [SECURITY.md](../SECURITY.md) for private reporting.

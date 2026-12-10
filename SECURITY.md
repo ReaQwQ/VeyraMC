@@ -1,7 +1,9 @@
-# セキュリティポリシー
+# Security Policy
 
-正式リリース前は `main` の開発版を確認対象とします。正式リリース後は、原則として最新の公開バージョンを修正対象とします。
+[日本語](SECURITY.ja.md)
 
-GitHub のリポジトリで **Security and quality → Advisories → Report a vulnerability** が利用できる場合は、そこから非公開で報告してください。利用できない場合は、メンテナーが案内している非公開の連絡先で報告してください。公開 Issue、PR、コメントへの掲載は控えてください。[GitHub の非公開報告手順](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately)
+Before the first release, reports are evaluated against the development version on `main`. After release, fixes generally target the latest published version.
 
-影響を受けるバージョンまたはコミット、OS、症状、影響範囲、調査に必要な条件を含めてください。ログや画像から認証情報、実運用サーバーの情報、個人情報を除いてください。公開の時期と内容はメンテナーと調整します。
+In the GitHub repository, use **Security and quality → Advisories → Report a vulnerability** when available. Otherwise, use a private contact published by the maintainer. Keep vulnerability details out of public issues, PRs, and comments. [GitHub private reporting guide](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately)
+
+Include the affected version or commit, OS, symptoms, impact, and conditions needed to investigate. Remove credentials, production server information, and personal information from logs and images. Coordinate the timing and content of disclosure with the maintainer.

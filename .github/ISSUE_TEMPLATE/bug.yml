@@ -1,26 +1,26 @@
 name: Bug Report
-description: 既存の動作で見つけた不具合を報告する
+description: Report a problem with existing behavior
 body:
   - type: markdown
     attributes:
-      value: 脆弱性の疑いがある場合は、リポジトリの Security ポリシーに記載された非公開の窓口を使ってください。
+      value: For suspected vulnerabilities, use the private channel described in the repository's security policy.
   - type: input
     id: environment
     attributes:
-      label: 発生環境
-      description: VeyraMC のバージョンまたはコミット、OS とアーキテクチャを記載してください。
+      label: Environment
+      description: Include the VeyraMC version or commit, OS, and architecture.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 再現手順
+      label: Steps to reproduce
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
-      label: 実際の結果と期待した結果
-      description: 関連するログや画像を添付する場合は、認証情報、サーバー情報、個人情報を取り除いてください。
+      label: Actual and expected behavior
+      description: Remove credentials, server information, and personal information from attached logs or images.
     validations:
       required: true

@@ -1,29 +1,31 @@
-# UI 設計
+# UI Design
 
-[製品仕様の画面要件](product-specification.md#画面と操作) を、接続先と操作対象を見失わないデスクトップ UI に落とす。既存の [ytm-rs 調査](ytm-rs.md) からは画面と処理の分離、必要時だけの再描画、大きい一覧での表示範囲の限定を採用する。音楽プレイヤーの構成、テーマデータ、装飾、コードは流用しない。
+[日本語](ui-design.ja.md)
 
-## レイアウトと共通部品
+The [product's UI requirements](product-specification.md#interface-and-interaction) call for a desktop interface that keeps connection destinations and operation targets visible. The [ytm-rs review](ytm-rs.md) informed the separation of screens and background processing, on-demand redraws, and limiting work to visible rows in large lists. VeyraMC uses its own layout, themes, decoration, and code.
 
-| 領域 | 配置と責務 |
+## Layout and Shared Components
+
+| Area | Placement and role |
 | --- | --- |
-| Title Bar | 上部にアプリ名と最小化・最大化／復元・閉じる。ドラッグ領域を入力部品と分離し、Windows のスナップ、キーボードでのウィンドウ操作、最大化状態を検証する。 |
-| Sidebar | 左側で Workspace、Developer、Management をグループ化し、現在のページを表示。ページ移動ではクライアントの選択を維持する。 |
-| Workspace | 中央の主領域。ページタイトル、関連する操作、対象一覧または内容の順に配置する。複数対象の操作があるページは、操作ボタン近くに件数と対象の概要を表示する。 |
-| Inspector | 右側で現在の詳細対象の名前、接続情報、選択中の項目を表示する。折りたたみ可能。Developer の Inspector ページとは見出しで区別する。 |
-| Activity Panel | Workspace 下部でイベントと最新状況を確認する。折りたたみ時は描画を省き、重大な失敗は関係する操作・状態にも表示する。 |
-| Status Bar | 下端に接続状態の集計と CPU・メモリの要約。画面上部の選択表示を切り詰めた場合も、個別操作の対象は操作箇所で確認できる。 |
+| Title Bar | At the top, show the app name and minimize, maximize/restore, and close controls. Separate drag regions from input controls. Verify Windows Snap, keyboard window controls, and maximized behavior. |
+| Sidebar | On the left, group Workspace, Developer, and Management pages and show the current page. Preserve client selection when navigating. |
+| Workspace | In the center, show the page title, relevant actions, and the target list or content. On pages with bulk actions, place the target count and summary next to the action. |
+| Inspector | On the right, show the detail target's name, connection information, and selected item. The panel is collapsible and has a heading distinct from the Developer Inspector page. |
+| Activity Panel | Below the Workspace, show events and recent activity. Skip rendering when collapsed and surface significant failures beside the relevant action or state. |
+| Status Bar | At the bottom, summarize connections, CPU, and memory. Individual operation targets remain visible by their controls even when the selection summary above is truncated. |
 
-最初に、論理ポイント単位の余白・文字階層・行高、背景・表面・前景・アクセント・フォーカス・意味色の役割を小さなスタイル定義にまとめる。ダーク／ライトは同じ役割の値を切り替える。接続、切断、失敗、保留は色に加えてテキストまたはアイコンで区別する。共通部品は選択行、状態表示、検索／フィルター欄、停止／再試行を伴う結果表示、折りたたみパネルから始め、二箇所以上で同じ挙動を持つときに共有する。
+Start with a small style definition for logical-point spacing, typography, row height, and color roles for backgrounds, surfaces, foregrounds, accents, focus, and status. Dark and light themes use the same roles. Pair colors with text or icons for connected, disconnected, failed, and pending states. Start with selection rows, status indicators, search and filter fields, results with stop or retry actions, and collapsible panels. Share components when two or more places need the same behavior.
 
-## 選択と操作
+## Selection and Actions
 
-- 一覧全体で安定した `ClientId` を用い、選択集合、Shift の基点、フォーカス行、詳細の対象を別に持つ。単体クリックで選択と詳細を合わせる。Ctrl は個別追加・解除、Shift は表示中の並びで基点から範囲を選ぶ。Ctrl・Shift で選択集合を変えても詳細の対象は維持し、基点を表示できない場合は現在行を新しい基点とする。
-- Ctrl+A はクライアント一覧にフォーカスがあるとき、現在のフィルターに一致する全行を選ぶ。画面外の行も含め、入力欄では文字選択を優先する。検索結果が変わっても選択と詳細対象を維持し、「選択中」「非表示」の件数を表示する。詳細対象が一覧外ならその旨を Inspector に示す。クライアントを削除した場合は選択・基点・詳細から取り除く。
-- 一括操作のボタンを押した時点で対象集合を確定する。フィルターで隠れた選択を含む場合は、その集合と件数を確認してから送信する。単一対象の編集・送信は実行先を明示する。行のコンテキストメニューは対象を見出しに示し、別の選択集合を暗黙に操作しない。非対応・切断中・権限不足の理由と、実行済み／失敗／対象外の結果をクライアントごとに示す。
-- Tab と矢印で操作でき、Esc はメニューまたは実行前の確認を閉じる。ショートカットは対象ページやコントロールのスコープで解決し、入力欄の編集操作と衝突させない。Settings の Keybindings は重複を検出する。
+- Use a stable `ClientId` and track the selection set, Shift anchor, focused row, and detail target separately. A plain click sets both the selection and detail target. Ctrl toggles individual rows. Shift selects a range from the anchor in visible order. Ctrl or Shift changes preserve the detail target. If the anchor is hidden, use the current row as the new anchor.
+- With focus on the client list, Ctrl+A selects all rows matching the current filter, including rows outside the viewport. In a text field, it selects text. Keep selection and the detail target across filter changes and display selected and hidden counts. Indicate a hidden detail target in the Inspector. Remove deleted clients from the selection, anchor, and detail state.
+- Capture the target set when the user invokes a bulk action. If it includes rows hidden by the filter, show the targets and count for confirmation before sending. Identify the target of single-client edits and sends. Identify a row context menu's target in its heading and keep it independent of other selections. Show reasons for unsupported, disconnected, or unauthorized actions, along with completion, failure, or ineligibility per client.
+- Support Tab and arrow navigation. Esc closes menus or pre-execution confirmations. Scope shortcuts to the relevant page or control, preserving text editing behavior. Settings detects conflicting keybindings.
 
-## Windows と描画
+## Windows and Rendering
 
-- Windows 標準の装飾をベースラインにし、カスタムタイトルバーは egui の viewport 操作を優先する。ドラッグ、エッジのリサイズ、最大化・復元、Alt+F4、Windows のスナップ、複数モニターでの復元を独立に検証する。OS との統合を満たせない場合、標準装飾で動作検証を進めながら不足を部分対応として記録する。Win32 拡張は保守と安全性のコストを評価して別 PR とし、全面的な独自ウィンドウ管理は避ける。[egui ViewportCommand](https://docs.rs/egui/0.38.0/egui/viewport/enum.ViewportCommand.html) · [Windows のタイトルバー設計](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar)
-- テーマと UI スケールは全ページで共有し、OS の DPI とユーザーの UI スケールを別に扱う。100・150・200% とモニター移動を手動検証する。復元したウィンドウが作業領域外なら現在の画面内に収める。狭い幅では主領域を優先し、Inspector と Activity Panel を同時に開けない場合も操作対象とエラーを読めるようにする。
-- ページやパネルの変化には短い遷移だけを使い、アニメーション中に限って次フレームを要求する。バックグラウンド更新はまとめて再描画を起こす。大きいログ・クライアント一覧は表示行に限定し、フィルター条件や受信リビジョンで検索結果を再利用する。単一 Glow バックエンドで検証する。
+- Use native Windows decorations as the baseline. Prefer egui viewport operations for a custom title bar. Test dragging, edge resizing, maximize and restore, Alt+F4, Windows Snap, and restoring across monitors independently. If OS integration falls short, continue testing with native decorations and record the custom title bar as partial. Evaluate the maintenance and safety costs of Win32 extensions in a separate PR and avoid building full custom window management. [egui ViewportCommand](https://docs.rs/egui/0.38.0/egui/viewport/enum.ViewportCommand.html) · [Windows title bar design](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar)
+- Share the theme and UI scale across pages. Treat OS DPI and user-configured UI scaling separately. Manually test 100%, 150%, and 200% and movement between monitors. Restore a window into the current work area if its previous position lies outside it. At narrow widths, prioritize the Workspace and keep targets and errors readable when the Inspector and Activity Panel cannot both stay open.
+- Use short page and panel transitions and request the next frame only during an animation. Batch background updates before requesting a redraw. Render only visible rows in large log and client lists, and reuse search results until filters or the input revision change. Validate with Glow as the single rendering backend.

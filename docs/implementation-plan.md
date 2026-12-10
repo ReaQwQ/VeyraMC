@@ -1,86 +1,88 @@
-# 実装計画
+# Implementation Plan
 
-対象要件は [製品仕様](product-specification.md)。各表の行は Issue 候補であり、ID はこの文書内の参照用。表の「分割」は独立して検証できる変更単位を示す。Issue や PR の使い方は [リポジトリ運用](repository.md) に従う。P0 は初期対応の前提または初期完了までに必要な項目、P1 は拡張、P2 は将来候補とする。
+[日本語](implementation-plan.ja.md)
 
-## M0 — 検証環境と外部依存の確認
+The [product specification](product-specification.md) defines the requirements. Each table row is an issue candidate, with an ID used only within this plan. The suggested splits identify independently verifiable units of work. Follow the [repository workflow](repository.md) for issues and PRs. P0 covers prerequisites and initial support, P1 is expansion, and P2 is future evaluation.
 
-| Issue | 優先度・依存 | 成果物と検証 |
+## M0 — Test Environment and External Dependencies
+
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M0-01 ローカル相互接続の試験条件 | P0・なし | 対象2版の公式 vanilla サーバーを個別に再現できる隔離環境、認証条件、fixture の生成と記録方法を整える。公式配布物は実行者が取得し、サーバーバイナリや実運用データをリポジトリへ入れない。合成 fixture はサイズ境界と分割受信を再現できること。 |
-| M0-02 公式認証の実現性 | P0・なし | VeyraMC のアプリ登録の可否と利用条件、認証に使うライブラリ候補、試験に使えるアカウント条件を記録する。第三者のアプリ ID を使わず、接続・更新・失効の試験方法を定義する。分割は利用条件の確認と、認証実装候補の評価。 |
+| M0-01 Local interoperability test conditions | P0, none | Prepare an isolated test environment that reproduces each target vanilla server independently, document authentication conditions, and define fixture generation and recording. Testers obtain the official distribution themselves. Keep server binaries and production data out of the repository. Synthetic fixtures reproduce size limits and fragmented reads. |
+| M0-02 Official authentication feasibility | P0, none | Record whether VeyraMC can register, the usage terms, candidate authentication libraries, and test account requirements. Define connection, refresh, and revocation tests without borrowing another application's ID. Split the work into checking eligibility and evaluating implementation candidates. |
 
-**完了条件**　両版のローカル試験環境と、オンライン認証の可否・未解決の条件が再現手順付きで記録されている。承認待ちでも以下の合成 fixture やローカル試験は進められる。オンライン接続を対応済み扱いにするには M1-03 が必要。
+**Exit criteria** — Document reproducible local environments for both versions and the known eligibility or open conditions for online authentication. Synthetic and local tests can proceed while approval is pending. Mark online connectivity as supported only after M1-03.
 
-## M1 — 767 の最小接続と UI の縦切り
+## M1 — Basic 767 Connectivity and UI
 
-| Issue | 優先度・依存 | 成果物と検証 |
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M1-01 767 の接続と初期化 | P0・M0-01 | フレーム上限、部分読み取り、圧縮、Configuration と再設定、レジストリ、初期 Play、Keep Alive、切断を扱う。分割はフレームと状態遷移の合成試験、次に両版の隔離環境での相互接続。誤った番号、壊れた入力、接続拒否、タイムアウト、再設定中の操作停止を確認する。 |
-| M1-02 セッション管理と最小操作画面 | P0・M1-01 | Servers と Clients の最小経路、Overview の接続集計、Sidebar と Inspector／Activity の基本配置。登録・接続・切断と切断理由、古い世代の結果破棄を確認する。設定の永続化は M3-05 で扱う。分割はセッション管理と表示、次に選択・キーボード操作のテスト。 |
-| M1-03 Accounts とオンライン認証 | P0・M0-02 の利用条件の確認、M1-01、M1-02 | アカウントの登録・編集・削除、認証状態、資格情報保管を扱う。両版で暗号化を含むオンライン参加、期限切れ・失効、削除時の状態を確認する。分割はストアとアカウント管理、次に認証・接続。資格情報が UI の診断表示・ログ・書き出しに現れないこと。 |
+| M1-01 Connect and initialize 767 | P0, M0-01 | Handle frame limits, short reads, compression, Configuration and reconfiguration, registries, initial Play, Keep Alive, and disconnects. Split synthetic framing and transition tests from isolated interoperability tests on both versions. Verify wrong versions, malformed inputs, refusals, timeouts, and stopped operations during reconfiguration. |
+| M1-02 Session management and basic controls | P0, M1-01 | Provide the basic Servers and Clients flows, connection totals in Overview, and the initial Sidebar, Inspector, and Activity Panel. Verify registration, connection, disconnection and its reason, and rejection of results from older session generations. M3-05 handles persistence. Split session management and display from selection and keyboard tests. |
+| M1-03 Accounts and online authentication | P0, eligibility confirmed in M0-02, M1-01, M1-02 | Add, edit, and delete accounts, show authentication state, and store credentials. On both versions, check encrypted online joins, expiration, revocation, and state after deletion. Split storage and account management from authentication and connectivity. Verify credentials stay out of diagnostic views, logs, and exports. |
 
-**完了条件**　両対象版で起動・接続・状態表示・切断・終了を実行でき、複数クライアントで片方が失敗しても他方を操作できる。M1-03 の正式なオンライン接続が未検証なら M1 は部分完了とし、M1-03 に依存しない後続作業を進める。
+**Exit criteria** — Launch, connect, display state, disconnect, and exit with both versions. Verify one failed client leaves other clients operable. If official online connectivity in M1-03 is unverified, mark M1 as partial and proceed with work independent of M1-03.
 
-## M2 — ワークスペースと診断
+## M2 — Workspace and Diagnostics
 
-| Issue | 優先度・依存 | 成果物と検証 |
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M2-01 プレイヤー状態と Inventory | P0・M1-01、M1-02 | Clients に HP 等を反映し、スロット、スタック、装備、ウィンドウの同期を検証する。分割はプレイヤー状態、次にコンテナ。ウィンドウ切替と古い更新の扱いを確認する。 |
-| M2-02 Chat と Text Component | P0・M1-01、M1-02。送信・署名の実環境検証は M1-03 | 受信・装飾・詳細・検索と、履歴、チャット・コマンドの送信。分割は受信・閲覧、次に送信。ポリシー上送れない接続で操作の不可理由を確認する。 |
-| M2-03 World と Developer Inspector | P0・M1-01、M1-02 | チャンク、ブロック、ディメンション、エンティティ、プレイヤーの状態と簡易可視化、内部状態の閲覧。分割は状態同期、次に読み取りビュー。アンロード、ディメンション変更、未取得領域を検証する。 |
-| M2-04 Packet Log と Console | P0・M1-01、M1-02 | 有界保持、記録開始・停止、分類・伏字、検索と安全なコピー・エクスポート。分割は診断用データ境界、次に各ビュー。上限到達と合成の秘密値がすべての出力経路で除かれることを検証する。 |
+| M2-01 Player state and Inventory | P0, M1-01, M1-02 | Surface HP and related player state in Clients. Verify synchronization of slots, stacks, equipment, and windows. Split player state from container support. Check window changes and stale updates. |
+| M2-02 Chat and Text Components | P0, M1-01, M1-02. Real-environment sending and signing verification depends on M1-03 | Support receiving, styling, details, search, input history, and chat and command sends. Split receive and inspection from sending. For connections where policy blocks sending, verify the UI explains why. |
+| M2-03 World and Developer Inspector | P0, M1-01, M1-02 | Synchronize chunks, blocks, dimensions, entities, and players, with a simplified visualization and internal inspection. Split state sync from read-only views. Verify unloads, dimension changes, and unreceived areas. |
+| M2-04 Packet Log and Console | P0, M1-01, M1-02 | Bound retention and add start and stop controls, classification and redaction, search, safe copying, and export. Split the diagnostic data boundary from individual views. Verify retention limits and ensure synthetic secrets are absent from every output path. |
 
-**完了条件**　両対象版で観測データがサーバー状態と一致し、欠損・未検証・非対応が区別される。認証を含む実環境で Chat の送受信条件を確認し、ログ肥大化や生データの漏出を再現試験で防げる。
+**Exit criteria** — Observed data agrees with server state on both versions, and the UI distinguishes missing, unverified, and unsupported data. Verify Chat send and receive conditions with real authentication and reproduce tests for log growth and raw-data leaks.
 
-## M3 — Navigation、Utility、設定
+## M3 — Navigation, Utility, and Settings
 
-| Issue | 優先度・依存 | 成果物と検証 |
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M3-01 MoveCoords | P0・M2-03 | 読み込み済み領域で通常の徒歩経路を探索・プレビュー・実行・中断する。分割は探索とプレビュー、次に実行と再計画。固定マップと公式サーバーで、障害物、未取得、到達不能、状態補正・中断を確認する。 |
-| M3-02 Utility 管理と観測モジュール | P0・M2-01 | カテゴリ、検索、お気に入り、設定・適用結果・有効状態、競合モデルと HealthAlert、DeathLogger。分割は共通一覧／設定と読み取りモジュール。接続世代、設定誤り、無効化の挙動を確認する。 |
-| M3-03 移動系 Utility | P0・M3-01、M3-02 | AutoJump、Sprint、Sneak を追加する。MoveCoords との競合、互いに両立しない姿勢、切断・無効化時の停止を検証する。 |
-| M3-04 Survival・Player の操作系 Utility | P0・M3-02、M2-01、M2-03 | AutoRespawn、AutoEat、AutoEquip、AutoTool、MobDefense を追加する。分割は死亡・飲食、装備・ツール、MobDefense。サーバー拒否、手持ち不足、実行競合と、MobDefense がプレイヤーを対象にしないことを確認する。 |
-| M3-05 Profiles と Settings | P0・M3-02 | クライアント登録、サーバープロファイルと許可環境の識別・接続履歴、アプリ設定を保存する。接続先の編集・削除と、Utility プロファイルの複製・編集・削除・適用・入出力を扱う。Appearance と Keybindings の画面反映は M4-01 の担当。分割は保存・移行、次に管理 UI。復元、参照削除、破損・未知版・書込失敗、資格情報の非混入を検証する。 |
+| M3-01 MoveCoords | P0, M2-03 | Search, preview, follow, and cancel normal walking routes in loaded areas. Split planning and preview from execution and replanning. Use fixed maps and official servers to verify obstacles, unreceived terrain, unreachable destinations, corrections, and cancellation. |
+| M3-02 Utility management and observation modules | P0, M2-01 | Provide categories, search, favorites, settings and their results, active state, conflict handling, HealthAlert, and DeathLogger. Split the shared list and settings from read-only modules. Check session generations, invalid settings, and disable behavior. |
+| M3-03 Movement utilities | P0, M3-01, M3-02 | Add AutoJump, Sprint, and Sneak. Verify conflicts with MoveCoords, incompatible stances, and stopping on disconnect or disable. |
+| M3-04 Survival and Player utilities with actions | P0, M3-02, M2-01, M2-03 | Add AutoRespawn, AutoEat, AutoEquip, AutoTool, and MobDefense. Split respawn and eating, equipment and tools, and MobDefense. Verify server rejection, unavailable items, conflicts, and that MobDefense excludes players. |
+| M3-05 Profiles and Settings | P0, M3-02 | Persist client registrations, server profiles, authorized-environment identifiers and connection history, and app settings. Edit and remove destinations. Duplicate, edit, remove, apply, import, and export Utility profiles. M4-01 applies Appearance and Keybindings in the UI. Split persistence and migration from management screens. Verify restores, removal of references, corruption, unknown versions, write failures, and exclusion of credentials. |
 
-**完了条件**　各機能がクライアントごとに適用され、保存・復元、競合と失敗表示、処理停止が実環境で確認されている。移動と Utility は許可されたローカル環境のみで検証する。
+**Exit criteria** — Verify that each feature applies per client and that persistence, restoration, conflict and error reporting, and stopping work in the target environment. Test movement and Utility only in authorized local environments.
 
-## M4 — Windows UI と初期対応の合格判定
+## M4 — Windows UI and Initial Support Acceptance
 
-| Issue | 優先度・依存 | 成果物と検証 |
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M4-01 ウィンドウと表示の仕上げ | P0・M1-02、M3-05 | テーマ、アクセント、キー割当、共通部品、DPI、カスタムタイトルバー、ウィンドウ状態、折りたたみ、検索中の複数選択を検証する。詳細対象と操作対象が異なる場合や、確認中に選択が変わった場合も検証する。分割はテーマ・操作体系と Windows ウィンドウ統合。確認方法は [UI 設計](ui-design.md)。 |
-| M4-02 Profiler と基準計測 | P0・M2-04、M3-01 | CPU・メモリ・フレーム・バックグラウンドの時間表示、Status Bar と Overview の要約、計測のオーバーヘッドを検証する。分割はサンプリング、次に表示と基準計測。 |
-| M4-03 初期対象2版の通し試験 | P0・M1-03、M2-02、M3-03、M3-04、M4-01、M4-02 | 機能表に各版の結果を記録し、エラー時の回復、終了、設定復元、対象の誤操作防止、品質検証を通す。問題は Issue に分解し、未検証や部分対応の表示を確認する。 |
+| M4-01 Window and UI completion | P0, M1-02, M3-05 | Verify themes, accents, keybindings, shared components, DPI, custom title bar, window state, collapsible panels, and multi-select during search. Test different detail and operation targets and selection changes during confirmation. Split styles and interactions from Windows window integration. [UI design](ui-design.md) |
+| M4-02 Profiler and baseline measurements | P0, M2-04, M3-01 | Verify CPU, memory, frame and background timings, summaries in the Status Bar and Overview, and profiler overhead. Split sampling from display and baseline measurement. |
+| M4-03 End-to-end tests on both initial versions | P0, M1-03, M2-02, M3-03, M3-04, M4-01, M4-02 | Record results for each version in the feature matrix. Verify error recovery, shutdown, restored settings, safeguards against targeting the wrong client, and common checks. Break problems into issues and verify the UI marks unverified and partial support. |
 
-**完了条件**　製品仕様の初期要件と [対応の判定](protocol-compatibility.md#対応の判定) を満たす。対象版ごとの試験結果と性能計測をレビューし、未解決の項目が残る場合は初期対応を完了扱いにしない。
+**Exit criteria** — Meet the initial product requirements and the [support criteria](protocol-compatibility.md#support-criteria). Review results and performance for each version before marking initial support complete. Outstanding items keep the milestone open.
 
-## M5 — 1.20 系の拡張
+## M5 — 1.20 Expansion
 
-| Issue | 優先度・依存 | 成果物と検証 |
+| Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M5-01 766 対応 | P1・M4-03 | 1.20.5 と 1.20.6 のレジストリ・アイテム・接続・チャットを検証する。 |
-| M5-02 765 対応 | P1・M4-03 | 1.20.3 と 1.20.4 の NBT テキスト、リソースパック、旧アイテム表現を検証する。 |
-| M5-03 764 対応 | P1・M5-02 | 1.20.2 の Configuration、旧テキストとアイテムの変換、対応済み版の回帰を検証する。 |
-| M5-04 763 対応 | P1・M5-03 | 1.20 と 1.20.1 で Configuration のない遷移と初期化を検証する。 |
+| M5-01 Support 766 | P1, M4-03 | Verify registries, items, connections, and Chat on 1.20.5 and 1.20.6. |
+| M5-02 Support 765 | P1, M4-03 | Verify NBT text, resource packs, and legacy items on 1.20.3 and 1.20.4. |
+| M5-03 Support 764 | P1, M5-02 | Verify Configuration, legacy text and item conversion on 1.20.2, and regression coverage for supported versions. |
+| M5-04 Support 763 | P1, M5-03 | Verify transitions and initialization without Configuration on 1.20 and 1.20.1. |
 
-**完了条件**　各 Issue を版の組単位の PR に分け、版別の fixture と各公式サーバーで合格する。機能表の差分を公開でき、767 と実装済み旧版に回帰がない。
+**Exit criteria** — Keep version groups in separate, independently verifiable changes. When using PRs, split them by version group. Pass that group's fixtures and tests against each official server, publish the feature-matrix differences, and check for regressions in 767 and previously supported older versions.
 
-## M6 — 将来版の評価
+## M6 — Future Version Evaluation
 
-P2。M4-03 の後に、1.21.2 以降の 1.21 系と 26.x 系から追加する版を一つずつ選び、理由と調査範囲を Issue に記録する。差分、試験環境、依存と保守コストを示して採否を決定する。追加する場合は M5 と同じ検証条件で版ごとの PR に分割する。**完了条件**は、候補版の採否と検証済み範囲が記録されていること。
+P2. After M4-03, choose candidate releases individually from the 1.21 series starting at 1.21.2 and the 26.x series. Record the reason and scope in an issue. Decide based on protocol changes, test environments, dependencies, and maintenance cost. If a version is added, use the same checks as M5 and keep the work separable by version. **Exit criteria** — Record each candidate's decision and what has been verified.
 
-## 計測と受け入れ基準
+## Measurement and Acceptance Criteria
 
-- 各変更で [共通検証](development.md#検証) を通し、該当する単体、合成通信、許可されたローカルサーバー、Windows 実機の結果を記録する。通常の CI は外部アカウントや実サーバーに依存させない。GitHub 上の確認結果とローカル結果を区別する。
-- 記録する試験条件はサーバーの正確な版、Windows・GPU・DPI、クライアント数、ワールド／fixture、計測時間、ログ収集の状態。まず未接続時、単独接続、少数の複数接続、記録と移動を併用する場面を同条件で比較する。UI フレーム時間、CPU、メモリ、操作の応答時間、破棄件数を記録し、何を回帰と判定するかを M4-02 で確定する。
-- 満杯のキュー、ログ・チャンク・パケットバッファの上限、破損ファイル、認証失効、ディメンション変更、終了時の未完了処理を試す。件数・バイト・待ち時間の上限は M0 の fixture と各実装 Issue で暫定値を検証し、M4-02 の測定結果で公開用の既定値を確定する。
+- Run [common verification](development.md#verification) for each change and record applicable unit, synthetic-networking, authorized local-server, and physical Windows results. Keep routine CI independent of external accounts and real servers. Distinguish local results from GitHub results.
+- Record the exact server version, Windows version, GPU, DPI, client count, world or fixture, measurement duration, and logging state. Compare disconnected, single-connection, small multi-connection, and concurrent recording and movement scenarios under the same conditions. Record UI frame time, CPU, memory, action latency, and dropped records. Define regression criteria in M4-02.
+- Test full queues, log, chunk, and packet-buffer limits, corrupted files, revoked authentication, dimension changes, and unfinished work at shutdown. Test provisional count, byte, and time limits in M0 fixtures and their implementation issues. Finalize public defaults using M4-02 measurements.
 
-## 決定が必要な事項
+## Open Decisions
 
-| 論点 | 設計上の扱いと代替案 |
+| Topic | Approach and alternatives |
 | --- | --- |
-| 正式なオンライン認証 | M0-02 で利用可否を確定する。未承認なら合成試験と許可されたローカル検証を進められるが、Accounts とオンライン接続の初期完了は保留する。機能を縮小して出す場合は製品範囲の変更として判断する。 |
-| Raw / Hex と機密保護 | [データ管理と診断](architecture.md#データ管理と診断) の許可方式を採る。広いキャプチャは解析に便利だが秘密の保持を伴う。除外種別と保存・書き出し形式の詳細は M2-04 で決める。 |
-| カスタムタイトルバーと OS 標準操作 | M4-01 で [UI 設計](ui-design.md#windows-と描画) の互換性を検証する。標準装飾を使う中間段階は OS 動作を維持できる一方で、カスタム装飾の要件は部分対応として残る。 |
-| 未受信チャンクと移動 | 既知の徒歩移動だけを計画する。未受信領域を通行可能と推定する方式は遠方へ計画しやすいが、再現性と衝突判定を損なう。到達許容距離、探索予算、対応する地形条件は M3-01 で fixture と併せて決める。 |
-| 対応環境と性能の数値 | 初期の検証環境と、記録上限・接続数・性能の基準値は上の手順で決める。未確認の認証条件、必須リソースパックを持つサーバー、将来版には対応を宣言しない。 |
+| Official online authentication | Confirm eligibility in M0-02. If approval is pending, continue synthetic and authorized local tests and leave initial Accounts and online support incomplete. Shipping less would require a product-scope decision. |
+| Raw / Hex and sensitive data | Use the allowlist approach in [Storage and Diagnostics](architecture.md#storage-and-diagnostics). Broader capture aids analysis and risks retaining secrets. M2-04 decides excluded types and retention and export formats. |
+| Custom title bar and native window behavior | M4-01 verifies [UI compatibility](ui-design.md#windows-and-rendering). Native decorations preserve OS behavior in the interim, with the custom title bar marked partial. |
+| Unreceived chunks and movement | Plan only known walking routes. Assuming unknown terrain is walkable makes long-distance planning easier and weakens reproducibility and collision checks. Set arrival tolerance, search budget, and supported terrain in M3-01 with fixtures. |
+| Target environments and performance figures | Use the documented steps to establish initial test environments and thresholds for recording limits, connection counts, and performance. Leave unverified authentication conditions, servers with mandatory resource packs, and future versions outside declared support. |

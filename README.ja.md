@@ -17,7 +17,7 @@ VeyraMC は、Minecraft Java Edition のヘッドレスクライアントを管�
 - クライアントの接続管理、チャットの送受信、インベントリとワールドの閲覧に対応する。
 - ナビゲーション、クライアント用のユーティリティ、調査用のパケットログを追加する。
 
-[実装計画](docs/implementation-plan.md)
+[実装計画](docs/implementation-plan.ja.md)
 
 ## 対応環境
 
@@ -25,7 +25,7 @@ Windows x64。アプリの実行には OpenGL 対応のグラフィックスド�
 
 ## ビルドと実行
 
-[Windows の開発環境](docs/development.md#開発環境とセットアップ)を用意し、リポジトリのルートで実行します。
+[Windows の開発環境](docs/development.ja.md#開発環境とセットアップ)を用意し、リポジトリのルートで実行します。
 
 ```powershell
 cargo build --locked
@@ -38,12 +38,14 @@ cargo run --locked
 
 ## ドキュメント
 
-[製品仕様](docs/product-specification.md) · [プロトコル互換性](docs/protocol-compatibility.md) · [基本設計](docs/architecture.md)
+[製品仕様](docs/product-specification.ja.md) · [プロトコル互換性](docs/protocol-compatibility.ja.md) · [基本設計](docs/architecture.ja.md)
+
+各ガイドに英語版と日本語版があります。
 
 ## コントリビューション
 
-不具合の報告や提案は [Issues](https://github.com/ReaQwQ/VeyraMC/issues) へ。プルリクエストの手順は [コントリビューションガイド](CONTRIBUTING.md) を参照してください。
+不具合の報告や提案は [Issues](https://github.com/ReaQwQ/VeyraMC/issues) へ。プルリクエストの手順は [コントリビューションガイド](CONTRIBUTING.ja.md) を参照してください。
 
 ## クレジット
 
-バナーの出典とライセンスは [クレジット](docs/credits.md) に記載しています。
+バナーの出典とライセンスは [クレジット](docs/credits.ja.md) に記載しています。

@@ -1,38 +1,40 @@
-# 技術選定
+# Technology Choices
 
-調査日 2026-12-10。参照実装から得た判断は [ytm-rs の調査](ytm-rs.md) に記録する。
+[日本語](technology.ja.md)
 
-## Rust と Cargo
+Research date: 2026-12-10. See the [ytm-rs research notes](ytm-rs.md) for findings from the reference implementation.
 
-[Rust 1.100.1](https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/) の stable パッチ版と [Rust 2024 Edition](https://doc.rust-lang.org/edition-guide/rust-2024/index.html) を採用する。依存先の eframe 0.38.0 は Rust 1.95 以上を要求する。stable の固定版なら nightly 固有の変更を避けながら、同じコンパイラとツールで検証を再現できる。更新には toolchain と lockfile の差分確認および一式の再検証が伴う。[rustup の選択順](https://rust-lang.github.io/rustup/overrides.html) · [eframe のパッケージ情報](https://docs.rs/crate/eframe/0.38.0)
+## Rust and Cargo
 
-単一のバイナリパッケージで開始する。Edition 2024 の resolver 3 を利用し、`Cargo.lock` と `--locked` で解決済みバージョンを使う。複数パッケージの独立利用やビルド上の理由が生じた時点でワークスペースを検討する。Cargo の標準プロファイルを使い、起動時間、アイドル時の CPU・メモリ、配布サイズで課題が見つかった場合に最適化を測る。[Cargo の依存解決](https://doc.rust-lang.org/cargo/reference/resolver.html) · [Cargo のプロファイル](https://doc.rust-lang.org/cargo/reference/profiles.html)
+Use the stable [Rust 1.100.1](https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/) patch release and [Rust 2024 Edition](https://doc.rust-lang.org/edition-guide/rust-2024/index.html). eframe 0.38.0 requires Rust 1.95 or later. Pinning a stable patch release makes checks reproducible with the same compiler and tools and avoids nightly-specific changes. Review toolchain and lockfile changes and rerun the full check suite when updating. [rustup override order](https://rust-lang.github.io/rustup/overrides.html) · [eframe package information](https://docs.rs/crate/eframe/0.38.0)
 
-## GUI と描画
+Start with one binary package. Use Edition 2024's resolver 3 and build against the resolved versions with `Cargo.lock` and `--locked`. Consider a workspace when packages need independent use or build requirements warrant it. Use Cargo's standard profiles and measure optimizations if startup, idle CPU or memory, or distribution size becomes a problem. [Cargo dependency resolution](https://doc.rust-lang.org/cargo/reference/resolver.html) · [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html)
 
-| 候補 | 判断 |
+## GUI and Rendering
+
+| Option | Decision |
 | --- | --- |
-| **egui / eframe 0.38** | 採用。immediate mode でツール画面の UI と状態を Rust 内で記述でき、eframe がウィンドウとイベントループを扱う。毎描画時に UI を組み立てるため、重い計算や大きなリストの走査をフレーム経路から外す。eframe の型を通じて egui を使う。パッチ更新は lockfile で管理し、0.x のマイナー更新時は変更履歴と API を確認する。MIT または Apache-2.0。[アーキテクチャ](https://github.com/emilk/egui/blob/0.38.0/ARCHITECTURE.md) · [リリース](https://github.com/emilk/egui/releases/tag/0.38.0) |
-| iced | Elm 由来のメッセージと状態遷移が明示的。チームにその構成を導入するコストがあり、指定された egui と異なる。MIT。[公式リポジトリ](https://github.com/iced-rs/iced) |
-| Slint | 宣言的な UI を別ファイルに置ける。UI と Rust の境界を持つ構成が必要で、組み込み用途を含む複数のライセンス条件も配布時に確認する必要がある。[公式リポジトリ](https://github.com/slint-ui/slint) |
+| **egui / eframe 0.38** | Adopted. Immediate mode lets tools express UI and state in Rust, and eframe runs the window and event loop. The UI is rebuilt each frame, so move heavy work and large list scans out of that path. Use egui through eframe. Manage patch updates through the lockfile and review the changelog and API for 0.x minor updates. MIT or Apache-2.0. [Architecture](https://github.com/emilk/egui/blob/0.38.0/ARCHITECTURE.md) · [Release](https://github.com/emilk/egui/releases/tag/0.38.0) |
+| iced | Its Elm-inspired messages and state transitions are explicit. Adopting its architecture takes onboarding effort and the specified toolkit is egui. MIT. [Official repository](https://github.com/iced-rs/iced) |
+| Slint | Supports declarative UI in separate files. It requires a boundary between the UI and Rust, and distribution requires reviewing its licensing options, including those for embedded use. [Official repository](https://github.com/slint-ui/slint) |
 
-eframe の既定フィーチャーを無効にして `glow` と `default_fonts` を選ぶ。Glow は OpenGL コンテキストを使い、2D 管理画面の基盤として追加の GPU API を持つ必要がない。代わりに利用可能な OpenGL ドライバーに依存する。eframe 既定の wgpu はプラットフォームに応じた複数の GPU API を利用できるが、バックエンドとシェーダー関連の依存が増える。対応機器で問題が再現した場合は、同じ画面で起動時間、メモリ、配布サイズ、描画の安定性を比較する。アクセシビリティ、クリップボード、日本語表示用フォントのフィーチャーや資産は、対象 UI と配布条件が決まった段階で検証する。[eframe の Cargo.toml](https://github.com/emilk/egui/blob/0.38.0/crates/eframe/Cargo.toml) · [glutin](https://docs.rs/glutin/0.32.3/glutin/) · [wgpu](https://github.com/gfx-rs/wgpu)
+Disable eframe's default features and select `glow` and `default_fonts`. Glow uses an OpenGL context and is sufficient for the 2D management UI, with a dependency on an available OpenGL driver. eframe's default wgpu supports multiple platform graphics APIs and brings additional backend and shader dependencies. If a problem is reproducible on target hardware, compare startup, memory, distribution size, and rendering stability on the same screen. Evaluate accessibility, clipboard, and Japanese font features and assets once the target UI and distribution terms are known. [eframe Cargo.toml](https://github.com/emilk/egui/blob/0.38.0/crates/eframe/Cargo.toml) · [glutin](https://docs.rs/glutin/0.32.3/glutin/) · [wgpu](https://github.com/gfx-rs/wgpu)
 
-初期選定時に eframe 0.38.0 の既定フィーチャーを無効にし、`default_fonts` と描画フィーチャー一つずつを有効にして比較した。Windows x64 の `cargo tree` で重複を除いたクレートのバージョン数は Glow が 103、wgpu が 143 だった。いずれもアプリ本体を除き、ビルド依存を含む。実行時の性能は未計測。
+The initial comparison disabled defaults on eframe 0.38.0 and enabled `default_fonts` with one rendering feature at a time. On Windows x64, `cargo tree` showed 103 distinct crate versions for Glow and 143 for wgpu, excluding VeyraMC and including build dependencies. Runtime performance has yet to be measured.
 
-## 機能追加時のライブラリ候補
+## Library Candidates for Future Features
 
-以下は採用条件を定めた候補。Phase 1 の実行時の直接依存は eframe のみとする。
+These are candidates with adoption criteria. The initial build uses eframe as its only direct runtime dependency.
 
-| 領域 | 選定方針 |
+| Area | Selection criteria |
 | --- | --- |
-| 通信と非同期 | 少数のブロッキング処理には標準スレッドと有界チャネルを使える。複数接続、タイムアウト、キャンセルが必要なら Tokio を候補とし、必要な機能だけ有効にする。I/O が主体なら専用スレッド上の current-thread ランタイムで始め、並列処理の必要性を計測する。HTTP API が確定した場合に reqwest と TLS バックエンドを比較する。サーバー管理プロトコルの選定は対象サーバー側の要件に従う。[Tokio](https://docs.rs/tokio/latest/tokio/runtime/) · [reqwest](https://github.com/seanmonstar/reqwest) |
-| 設定と資格情報 | 人が編集する設定には Serde + TOML、保存先には OS の標準ディレクトリを返す `directories::ProjectDirs` を候補とする。JSON は外部仕様や機械生成が主な場合に向く。認証情報を保存する場合は OS の資格情報ストアを使い、keyring の対象 OS 用バックエンドと失敗時の挙動を確認する。[Serde](https://github.com/serde-rs/serde) · [toml](https://github.com/toml-rs/toml) · [directories](https://docs.rs/directories/latest/directories/) · [keyring](https://github.com/open-source-cooperative/keyring-rs) |
-| ログ | 単純な診断には `log` + `env_logger` を候補とする。非同期操作を識別子やスパンで追う要件には `tracing` + `tracing-subscriber` が適する。ログ出力先とフィルターはアプリ起動箇所で設定する。[env_logger](https://github.com/rust-cli/env_logger) · [tracing](https://github.com/tokio-rs/tracing) |
-| エラー | 標準の `Result` と依存先の型で開始する。回復方法を区別する境界には型付きエラーを定義し、表示や変換の定型が増えたら thiserror を使う。トップレベルで異種のエラーに文脈を付ける必要があれば anyhow を検討する。[thiserror](https://github.com/dtolnay/thiserror) · [anyhow](https://github.com/dtolnay/anyhow) |
+| Networking and async | Standard threads and bounded channels can handle a few blocking operations. Consider Tokio for multiple connections, timeouts, or cancellation and enable only required features. For I/O-bound work, start with a current-thread runtime on a dedicated thread and measure whether more parallelism is needed. Compare reqwest and TLS backends once the HTTP API is known. Choose server management protocols according to target server requirements. [Tokio](https://docs.rs/tokio/latest/tokio/runtime/) · [reqwest](https://github.com/seanmonstar/reqwest) |
+| Configuration and credentials | Consider Serde + TOML for human-editable settings and `directories::ProjectDirs` for OS-standard paths. JSON fits external specifications or mostly machine-generated data. Store credentials in OS credential storage and evaluate keyring's target-specific backend and failure behavior. [Serde](https://github.com/serde-rs/serde) · [toml](https://github.com/toml-rs/toml) · [directories](https://docs.rs/directories/latest/directories/) · [keyring](https://github.com/open-source-cooperative/keyring-rs) |
+| Logging | Consider `log` + `env_logger` for simple diagnostics. Consider `tracing` + `tracing-subscriber` when async operations need IDs or spans. Configure sinks and filters at application startup. [env_logger](https://github.com/rust-cli/env_logger) · [tracing](https://github.com/tokio-rs/tracing) |
+| Errors | Start with standard `Result` and dependency-provided types. Use typed errors at boundaries that distinguish recovery paths, with thiserror when formatting and conversion boilerplate grows. Consider anyhow if the top level needs to add context to heterogeneous errors. [thiserror](https://github.com/dtolnay/thiserror) · [anyhow](https://github.com/dtolnay/anyhow) |
 
-候補の追加時には、使用する版の MSRV、ライセンス、リリースと修正の状況、対象 OS での推移依存とネイティブ要件を確認する。特に TLS や資格情報ストアはフィーチャー選択で依存と配布要件が変わるため、実際の構成で確認する。
+Before adding a dependency, check the chosen version's MSRV, license, release and maintenance status, transitive dependencies, and native requirements for the target OS. Evaluate the actual feature set for TLS and credential storage because it changes dependencies and distribution requirements.
 
-## 検証と開発ツール
+## Verification and Development Tools
 
-rustfmt、Cargo Check、Clippy、標準の libtest、Cargo Build を採用する。CLion の Rust プラグインと VS Code の rust-analyzer は同じ Cargo マニフェストを読む。追加インストールを伴う nextest はテスト数や並列化要件が増えた時点、cargo-deny はライセンスやアドバイザリの方針を自動化する時点で評価する。依存関係の変更は `cargo tree --locked -e features` で確認できる。[Cargo tree](https://doc.rust-lang.org/cargo/commands/cargo-tree.html) · [CLion](https://www.jetbrains.com/help/clion/rust-plugin.html) · [VS Code](https://code.visualstudio.com/docs/languages/rust) · [nextest](https://nexte.st/) · [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)
+Use rustfmt, Cargo Check, Clippy, standard libtest, and Cargo Build. CLion's Rust plugin and VS Code's rust-analyzer read the same Cargo manifest. Evaluate nextest when test count or parallelism warrants another tool, and cargo-deny when license and advisory policies need automation. Use `cargo tree --locked -e features` to inspect dependency changes. [Cargo tree](https://doc.rust-lang.org/cargo/commands/cargo-tree.html) · [CLion](https://www.jetbrains.com/help/clion/rust-plugin.html) · [VS Code](https://code.visualstudio.com/docs/languages/rust) · [nextest](https://nexte.st/) · [cargo-deny](https://github.com/EmbarkStudios/cargo-deny)

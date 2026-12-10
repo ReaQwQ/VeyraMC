@@ -1,27 +1,29 @@
-# Rust コード規約
+# Rust Coding Standards
 
-フォーマットには Rust Style Guide とリポジトリの rustfmt 設定を使う。API の命名・型設計・ドキュメントは Rust API Guidelines を基準とする。[Rust Style Guide](https://doc.rust-lang.org/style-guide/) · [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)
+[日本語](coding-standards.ja.md)
 
-## 命名、構成、可視性
+Format Rust code with the repository's rustfmt configuration and follow the Rust Style Guide. Use the Rust API Guidelines for API naming, type design, and documentation. [Rust Style Guide](https://doc.rust-lang.org/style-guide/) · [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)
 
-- モジュール、関数、変数には `snake_case`、型とトレイトには `UpperCamelCase`、定数と静的変数には `SCREAMING_SNAKE_CASE` を使う。名前には用途を表す語を使い、変換名は `as_*`、`to_*`、`into_*` の所有権とコストの慣習に従う。
-- 関連する型と処理は同じ機能のモジュールに置く。責務が分離できる時点で分割し、入口から依存の流れを追えるようにする。公開範囲は既定でモジュール内に留め、呼び出し元に応じて `pub(super)`、`pub(crate)`、`pub` を選ぶ。
-- UI と操作・通信・永続化の境界は [基本設計](architecture.md) に従う。共通化は、複数の箇所で同じ変更と不変条件を維持する必要がある場合に行う。処理を隠すだけの委譲や汎用 `utils` への集約は避ける。
+## Naming, Organization, and Visibility
 
-## エラー、ログ、ドキュメント
+- Use `snake_case` for modules, functions, and variables, `UpperCamelCase` for types and traits, and `SCREAMING_SNAKE_CASE` for constants and statics. Name items for their purpose. Follow the ownership and cost conventions for `as_*`, `to_*`, and `into_*` conversions.
+- Keep related types and behavior in the same feature module. Split modules when their responsibilities become distinct, and make dependencies easy to follow from the entry point. Keep items private by default and choose `pub(super)`, `pub(crate)`, or `pub` according to who needs access.
+- Follow the [architecture](architecture.md) for the boundaries between UI, operations, networking, and storage. Share code when multiple callers need to preserve the same behavior and invariants. Avoid forwarding layers that only hide the operation and generic `utils` modules.
 
-- 呼び出し元が判断できるエラーは `Result` で返す。文脈を追加するときは元の原因を保持し、回復できる失敗と処理を中断する失敗を区別する。入力、I/O、設定の失敗を握り潰したり、`unwrap` でパニックに変えたりしない。不変条件やテストで `expect` を使う場合は、成立すべき条件をメッセージに記す。
-- エラーが処理される境界で必要な情報を一度ログに記録する。操作名や安全な識別子を付け、資格情報や実運用の設定値は含めない。利用者が対処できる失敗は UI でも原因と次に取れる操作を示す。
-- コメントは制約、不変条件、判断理由を説明する。公開 API の rustdoc には利用方法と、該当する場合のエラー・パニック・安全性の条件を書く。
+## Errors, Logging, and Documentation
 
-## 非同期、並行処理、リソース管理
+- Return `Result` when the caller can act on the error. Preserve the underlying cause when adding context and distinguish recoverable failures from failures that must stop the operation. Handle input, I/O, and configuration errors explicitly. When an invariant or test warrants `expect`, state the expected condition in its message.
+- Log the relevant error details once, at the boundary that handles the failure. Include operation names or safe identifiers, keeping credentials and production settings out of logs. When users can act on an error, show the cause and the available action in the UI.
+- Write source comments and rustdoc in English. Explain constraints, invariants, and the reasons for decisions. Document how to use public APIs and describe their error, panic, and safety conditions where applicable.
 
-- タスク、接続、ファイルの所有者と終了条件を明確にする。ハンドルは RAII で解放し、明示的なフラッシュや終了待ちが必要なら、その失敗を扱える境界を用意する。
-- ロックの保持範囲を短くし、ロックを保持したまま `.await` しない。キュー、キャンセル、古い応答の扱いは [基本設計](architecture.md#機能を追加するときの境界) に従う。並列化、キャッシュ、コピー削減は対象の計測結果に基づいて判断する。
+## Async Work, Concurrency, and Resources
 
-## Lint、unsafe、依存関係、テスト
+- Define who owns each task, connection, and file, and when it ends. Release handles through RAII. When explicit flushing or waiting for shutdown is needed, do so at a boundary that can handle the failure.
+- Keep lock scopes short and release locks before `.await`. Follow the [architecture](architecture.md#feature-boundaries) for queues, cancellation, and stale results. Base parallelization, caching, and copy reduction on measurements.
 
-- プロジェクト全体の個別 Lint は [Cargo.toml](../Cargo.toml) を正とする。未処理の `must_use` と `unsafe` は Rust Lint で、`dbg!` と安全性コメントのない `unsafe` は Clippy で検出する。Clippy の共通起動条件は [開発手順](development.md#検証) を参照。
-- `unsafe` は安全な実装で制約を満たせない場合に限る。例外実装や Lint 抑制は、理由と適用範囲をコードに記録し、最小のスコープに限定する。許可した `unsafe` ブロックの直前には、呼び出しの前提を満たす根拠を `SAFETY:` コメントで記す。公開 `unsafe` API には `# Safety` を記載する。
-- 依存関係は使用する変更と同時に追加し、必要なフィーチャーだけを有効にする。[技術選定](technology.md#機能追加時のライブラリ候補) の基準で候補を比較し、`Cargo.lock` もレビューする。
-- テストは利用者や呼び出し元が観測する結果を検証し、境界条件や再発が懸念される不具合を対象にする。時刻・ネットワーク・外部状態への依存を制御する。配置と UI の確認方法は [基本設計](architecture.md#変更の検証) に従う。
+## Lints, Unsafe Code, Dependencies, and Tests
+
+- [Cargo.toml](../Cargo.toml) defines project-wide lint settings. Rust lints detect unhandled `must_use` results and `unsafe` code. Clippy detects `dbg!` and unsafe blocks without safety comments. See the [verification guide](development.md#verification) for the shared Clippy invocation.
+- Use `unsafe` only when safe Rust cannot satisfy the constraints. Explain exceptions and lint suppressions in the code and keep them narrowly scoped. Put a `SAFETY:` comment immediately before an allowed unsafe block explaining how its preconditions are met. Document public unsafe APIs with a `# Safety` section.
+- Add dependencies with the change that first uses them and enable only the required features. Evaluate candidates against the [technology criteria](technology.md#library-candidates-for-future-features) and review `Cargo.lock`.
+- Test behavior visible to users or callers. Cover boundaries and regressions likely to recur, and control time, the network, and external state. Follow the [architecture](architecture.md#verifying-changes) for test placement and UI verification.

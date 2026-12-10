@@ -1,15 +1,15 @@
-## 変更の目的と内容
+## Purpose and Changes
 
-<!-- なぜ変更するかと、主な変更点を記載してください。 -->
+<!-- Explain why this change is needed and summarize the main changes. -->
 
-## 関連 Issue
+## Related Issue
 
-<!-- 解決する場合は Closes #番号、参照のみの場合は Refs #番号。 -->
+<!-- Use Closes #number if this resolves the issue, or Refs #number if it only relates to it. -->
 
-## 検証結果
+## Verification
 
-<!-- tools/verify.ps1 の結果と、追加で確認した内容を記載してください。未実施の検証はその旨を明記してください。 -->
+<!-- Include the results of tools/verify.ps1 and any additional checks. Note any checks you did not run. -->
 
-## 互換性への影響
+## Compatibility Impact
 
-<!-- 該当する場合は影響範囲、互換性、移行方法を記載してください。 -->
+<!-- If applicable, describe the affected scope, compatibility impact, and migration steps. -->
