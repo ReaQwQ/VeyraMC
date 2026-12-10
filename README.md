@@ -2,7 +2,7 @@
 
 ![CERTIFIED AI SLOP — PRO MAX](assets/certified-ai-slop-pro-max.png)
 
-VeyraMC は、自分が管理権限を持つ Minecraft サーバーのためのデスクトップ管理クライアントです。現在は、アプリの起動と描画を確認できる最小のネイティブウィンドウを提供します。サーバー接続と管理画面は後続フェーズの対象です。
+VeyraMC は、管理権限のあるサーバーや許可されたテスト環境で、Minecraft Java Edition のヘッドレスクライアントを管理・操作・監視・デバッグするデスクトップアプリです。現在は、起動と描画を確認できる最小のネイティブウィンドウを提供します。サーバー接続と管理画面は後続フェーズの対象です。
 
 ## 開発環境
 
@@ -33,6 +33,10 @@ powershell.exe -NoProfile -File ./tools/verify.ps1
 
 ## 設計資料
 
+- [製品仕様](docs/product-specification.md)
+- [Minecraft Java Edition のプロトコル互換性](docs/protocol-compatibility.md)
+- [UI 設計](docs/ui-design.md)
+- [実装計画と受け入れ基準](docs/implementation-plan.md)
 - [ytm-rs の調査](docs/ytm-rs.md)
 - [技術選定とトレードオフ](docs/technology.md)
 - [基本設計と開発方針](docs/architecture.md)
