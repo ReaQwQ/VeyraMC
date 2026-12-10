@@ -8,6 +8,7 @@
 - Rust coding standards, Cargo lint settings, GitHub Actions checks, issue and PR templates, and Dependabot.
 - Contribution, vulnerability reporting, repository workflow, and release guidance.
 - Product specification, Minecraft Java Edition protocol compatibility, UI and application architecture, and an implementation plan.
+- Local vanilla server setup and synthetic framing test cases for the initial Minecraft targets.
 
 ### Changed
 

@@ -8,7 +8,7 @@ The [product specification](product-specification.md) defines the requirements. 
 
 | Issue | Priority and dependencies | Deliverables and verification |
 | --- | --- | --- |
-| M0-01 Local interoperability test conditions | P0, none | Prepare an isolated test environment that reproduces each target vanilla server independently, document authentication conditions, and define fixture generation and recording. Testers obtain the official distribution themselves. Keep server binaries and production data out of the repository. Synthetic fixtures reproduce size limits and fragmented reads. |
+| M0-01 Local interoperability test conditions | P0, none | Follow the [local vanilla server test procedure](development.md#local-vanilla-server-tests) to reproduce each target server independently. Use its authentication conditions and synthetic fixture cases to prepare and record the initial interoperability tests. |
 | M0-02 Official authentication feasibility | P0, none | Record whether VeyraMC can register, the usage terms, candidate authentication libraries, and test account requirements. Define connection, refresh, and revocation tests without borrowing another application's ID. Split the work into checking eligibility and evaluating implementation candidates. |
 
 **Exit criteria** — Document reproducible local environments for both versions and the known eligibility or open conditions for online authentication. Synthetic and local tests can proceed while approval is pending. Mark online connectivity as supported only after M1-03.
