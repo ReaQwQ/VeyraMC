@@ -20,6 +20,16 @@ Within the application, dependencies flow from startup to UI and Core, and from 
 | Game state | Session-local player, chunk, entity, inventory, chat, Navigation, and Utility state. Use types independent of egui and persistence formats. |
 | Storage and diagnostics | Versioned settings I/O, integration with credential storage, log classification, and bounded retention. Supply the UI and exports only with data suitable for disclosure. |
 
+## Reference Projects
+
+| Project | Role in VeyraMC |
+| --- | --- |
+| [ytm-rs](ytm-rs.md) | Primary UI and UX reference for desktop layout, styling, shared widgets, motion, and window behavior. See the [UI design](ui-design.md). |
+| [TrafficerMC](https://github.com/TrafficerMC/TrafficerMC) | Reference for organizing client and account management and exposing session controls. M1-02 uses explicit connection destinations and targets, per-client states, and explicit connect and disconnect actions within the [product scope](product-specification.md#purpose-and-scope). The nominated URL returned 404 during review. The archived project lineage documents the workflow and carries an MIT license. [Archived README](https://github.com/TrafficerMC-Development/TrafficerMC/blob/0de22b653b6f6db49600deaa1d23b56dd6cd4f0f/README.md) · [Archive license](https://github.com/TrafficerMC-Development/TrafficerMC/blob/0de22b653b6f6db49600deaa1d23b56dd6cd4f0f/LICENSE) |
+| [Minecraft Console Client](https://github.com/MCCTeam/Minecraft-Console-Client) | Comparison for version boundaries and phase-specific packet handling. VeyraMC's protocol behavior and support claims follow the [protocol evidence and verification criteria](protocol-compatibility.md#implementation-approach). |
+
+Implement the selected patterns independently in VeyraMC. If a third-party dependency or asset is proposed, verify the exact revision and applicable license terms before adoption. Record the source and required notices for material actually used in [Credits](credits.md).
+
 ## State and Concurrency
 
 - Give each client a persistent ID independent of its account and display name. Assign a new session generation to that ID on reconnect. Requests carry the target ID, generation, and request ID. Recheck the generation, permission, connection phase, and required data just before sending. Return results per request and per client. Apply display updates in session emission order and discard updates and completions from older generations. For work that can finish out of order, such as pathfinding, check its input state when accepting the result.

@@ -2,7 +2,7 @@
 
 [日本語](ui-design.ja.md)
 
-The [product's UI requirements](product-specification.md#interface-and-interaction) call for a desktop interface that keeps connection destinations and operation targets visible. The [ytm-rs review](ytm-rs.md) informed the separation of screens and background processing, on-demand redraws, and limiting work to visible rows in large lists. VeyraMC uses its own layout, themes, decoration, and code.
+The [product's UI requirements](product-specification.md#interface-and-interaction) call for a desktop interface that keeps connection destinations and operation targets visible. [ytm-rs](ytm-rs.md) is the primary UI and UX reference. Build a cohesive native desktop interface with VeyraMC's own visual hierarchy, style, and interactions on egui. Keep presentation in `src/ui/` and use the Core boundary defined in the [architecture](architecture.md#feature-boundaries).
 
 ## Layout and Shared Components
 
@@ -15,7 +15,9 @@ The [product's UI requirements](product-specification.md#interface-and-interacti
 | Activity Panel | Below the Workspace, show events and recent activity. Skip rendering when collapsed and surface significant failures beside the relevant action or state. |
 | Status Bar | At the bottom, summarize connections, CPU, and memory. Individual operation targets remain visible by their controls even when the selection summary above is truncated. |
 
-Start with a small style definition for logical-point spacing, typography, row height, and color roles for backgrounds, surfaces, foregrounds, accents, focus, and status. Dark and light themes use the same roles. Pair colors with text or icons for connected, disconnected, failed, and pending states. Start with selection rows, status indicators, search and filter fields, results with stop or retry actions, and collapsible panels. Share components when two or more places need the same behavior.
+- Define shared surface, divider, text, accent, focus, and status colors for both themes. Group persistent navigation and connection information around a stable Workspace. Use a small scale for logical-point spacing, padding, and row heights so lists and panel edges align. Pair connection and error colors with wording or an icon.
+- Define page title, section title, body, and metadata text roles with consistent weight and line height. Check English and Japanese glyph coverage and long server and client names. Use a consistent icon size and stroke weight. Give icon-only controls an accessible name and visible tooltip, and keep visible labels on important actions.
+- Start with selection rows, status indicators, search and filter fields, results with stop or retry actions, and collapsible panels. Share components when a second caller needs the same behavior. Use consistent hover, focus, selected, and disabled states and keep keyboard focus visible.
 
 ## Selection and Actions
 
@@ -28,4 +30,6 @@ Start with a small style definition for logical-point spacing, typography, row h
 
 - Use native Windows decorations as the baseline. Prefer egui viewport operations for a custom title bar. Test dragging, edge resizing, maximize and restore, Alt+F4, Windows Snap, and restoring across monitors independently. If OS integration falls short, continue testing with native decorations and record the custom title bar as partial. Evaluate the maintenance and safety costs of Win32 extensions in a separate PR and avoid building full custom window management. [egui ViewportCommand](https://docs.rs/egui/0.38.0/egui/viewport/enum.ViewportCommand.html) · [Windows title bar design](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar)
 - Share the theme and UI scale across pages. Treat OS DPI and user-configured UI scaling separately. Manually test 100%, 150%, and 200% and movement between monitors. Restore a window into the current work area if its previous position lies outside it. At narrow widths, prioritize the Workspace and keep targets and errors readable when the Inspector and Activity Panel cannot both stay open.
-- Use short page and panel transitions and request the next frame only during an animation. Batch background updates before requesting a redraw. Render only visible rows in large log and client lists, and reuse search results until filters or the input revision change. Validate with Glow as the single rendering backend.
+- Use short page and panel transitions that preserve hit targets and keyboard focus. Show connection and action results immediately. Request frames while motion is active and let the UI settle when it completes. Honor reduced-motion preferences where available. Batch background updates before requesting a redraw. Render only visible rows in large log and client lists, and reuse search results until filters or the input revision change. Validate with Glow as the single rendering backend.
+
+For M4-01, compare Servers and Clients in both themes at the listed DPI settings. Check alignment, contrast, icons and tooltips, keyboard focus, long Japanese and English labels, and an idle window after a transition. Exercise the native window operations above with the custom title bar enabled and record any gaps in OS behavior.

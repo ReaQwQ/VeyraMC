@@ -25,11 +25,15 @@
 
 ## 認証とサーバーポリシー
 
-公開クライアントとして運用可能な認証手順と利用資格を先に確認する。外部ブラウザでの Microsoft 同意と Authorization Code + PKCE を候補とし、Xbox/Minecraft 側の利用資格、プロファイル、サーバー参加、更新・失効までを実環境で個別に確認する。Microsoft の OAuth が成功しても Minecraft Services が VeyraMC のアプリ登録を受理する保証はない。利用条件や承認の確認が取れるまで設計上のブロッカーとし、他製品のクライアント ID や手作業で抽出したトークンを使う代替は採らない。[Microsoft のデスクトップ認証](https://learn.microsoft.com/en-us/entra/identity-platform/authentication-flows-app-scenarios) · [Minecraft 認証の調査資料](https://minecraft.wiki/w/Microsoft_authentication)
+M0-02 の調査で、Microsoft は個人アカウントを使うデスクトップのパブリッククライアントに Authorization Code + PKCE を提供していると確認した。候補はシステムブラウザを使い、アプリにクライアントシークレットを同梱しない方式とする。Mojang が公開した方針では、Java Edition Game Service API の新規連携には別途審査と許可リストへの登録が必要。現行の申請窓口と VeyraMC の承認は未確認のため、合成試験と隔離環境でのオフライン作業を先に進める。オンライン試験には VeyraMC 自身の承認済みクライアント ID とサポートされたトークンフローを使う。他製品のクライアント ID や手作業で抽出したトークンは VeyraMC に持ち込まない。[Microsoft のデスクトップ認証](https://learn.microsoft.com/en-us/entra/identity-platform/authentication-flows-app-scenarios) · [パブリッククライアント](https://learn.microsoft.com/en-us/entra/identity-platform/msal-client-applications) · [Mojang の API 審査案内](https://help.minecraft.net/hc/es-es/articles/16254801392141-New-Java-Edition-Game-Service-API-Review-or-Application-Process)
+
+標準の認可コード交換と更新には Rust の `oauth2` を候補とし、モックのエンドポイントで評価する。Xbox と Minecraft 固有の認可と利用資格の確認は別に扱う。承認後は、同意を得た Java Edition の利用資格がある試験アカウントと、許可されたサーバーを使う。同意、プロファイルと利用資格、サーバー参加、期限切れと更新、失効と再認証は別々に記録する。承認された認証フローの検証は M1-03 で行う。[Rust の oauth2 ライブラリ](https://github.com/ramosbugs/oauth2-rs)
 
 接続基盤は自前の合成 fixture で先に検証できる。公式サーバーとのローカル相互接続は M0-01 で管理者が用意した隔離環境で行い、公式オンライン認証が必要な試験は M1-03 に割り当てる。検証記録には双方の結果を別々に残す。公式認証と署名が必要なチャット・コマンドは、必要な鍵とセッション状態を取得できた場合だけ有効化する。サーバーが拒否した送信は理由を表示する。
 
 ## 実装方式の判断
+
+Minecraft Console Client は、版・接続段階・通信方向ごとにパケット型を整理する方法の比較対象とする。MCC の 1.21 のパケット表は Configuration と Play、受信と送信を分けている。上流の README では、ソースのヘッダーに個別の表記がある場合を除き、コードのライセンスを CDDL-1.0 としている。VeyraMC のパケット ID、フィールド、状態遷移は版別のプロトコル資料を根拠とし、合成 fixture と対象版ごとの公式 vanilla サーバーで確認する。結果が一致しない項目は解決まで未検証とする。[MCC の 1.21 パケット表](https://github.com/MCCTeam/Minecraft-Console-Client/blob/0ae127bd2fd4f7e4b651cad6895726b40feb0db6/MinecraftClient/Protocol/Handlers/PacketPalettes/PacketPalette121.cs) · [MCC のライセンス](https://github.com/MCCTeam/Minecraft-Console-Client/blob/0ae127bd2fd4f7e4b651cad6895726b40feb0db6/LICENSE.md)
 
 初期案は、既存 stable toolchain のまま 767 の必要範囲を版別アダプターで実装し、合成 fixture と公式サーバーで検証する方式。保守範囲を明確にできる一方、チャット、レジストリ、物理、アイテムの分を自分たちで検証する必要がある。Azalea の 1.21.1 対応タグは比較対象として確認したが、その `azalea-protocol` は nightly のフィーチャーを使用する。複数版の並行サポートも上流の主目的ではない。既存の stable と対応範囲を優先し、依存へ追加する場合は別途、版固定、ライセンス、依存、テスト範囲を評価する。[Azalea の方針](https://github.com/azalea-rs/azalea) · [1.21.1 対応タグのソース](https://github.com/azalea-rs/azalea/blob/abc7b43b8c641b6dc4b107bb9624b86235bd36db/azalea-protocol/src/lib.rs)
 

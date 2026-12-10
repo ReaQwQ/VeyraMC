@@ -20,6 +20,16 @@
 | ゲーム状態 | セッションごとのプレイヤー、チャンク、エンティティ、インベントリ、チャット、Navigation、Utility。egui と永続化形式から独立した型を使う。 |
 | データ管理・診断 | バージョン付き設定の入出力、資格情報保管への接続、ログの分類と有界保持。UI と書き出しには公開可能なデータだけを渡す。 |
 
+## 参考プロジェクト
+
+| プロジェクト | VeyraMC での参照範囲 |
+| --- | --- |
+| [ytm-rs](ytm-rs.ja.md) | デスクトップのレイアウト、スタイル、共通部品、アニメーション、ウィンドウ操作を検討する際の主な UI・UX の参考。[UI 設計](ui-design.ja.md) に反映する。 |
+| [TrafficerMC](https://github.com/TrafficerMC/TrafficerMC) | クライアントとアカウントの管理、セッション操作の配置を参考にする。M1-02 では [製品の利用範囲](product-specification.ja.md#目的と対象) に従い、接続先と操作対象、クライアントごとの状態、明示的な接続・切断操作を扱う。指定 URL は調査時に 404 だったため、MIT ライセンスの同系統のアーカイブで操作体系を確認した。[アーカイブの README](https://github.com/TrafficerMC-Development/TrafficerMC/blob/0de22b653b6f6db49600deaa1d23b56dd6cd4f0f/README.md) · [アーカイブのライセンス](https://github.com/TrafficerMC-Development/TrafficerMC/blob/0de22b653b6f6db49600deaa1d23b56dd6cd4f0f/LICENSE) |
+| [Minecraft Console Client](https://github.com/MCCTeam/Minecraft-Console-Client) | バージョン境界と、接続段階ごとのパケット処理の比較対象。VeyraMC の実装と対応判定は [プロトコルの根拠と検証条件](protocol-compatibility.ja.md#実装方式の判断) に従う。 |
+
+参考にした設計は VeyraMC 向けに独自実装する。外部依存や素材の採用を検討する場合は、対象リビジョンと適用されるライセンス条件を先に確認する。実際に使用する素材の出典と必要な表記は [クレジット](credits.ja.md) に記録する。
+
 ## 状態と並行処理
 
 - クライアントの永続的な ID は認証アカウントや表示名から独立させる。再接続では同じクライアント ID に新しいセッション世代を割り当てる。操作要求は対象 ID・世代と要求 ID を持ち、送信直前に世代と権限、接続段階、必要なデータを再確認する。結果は要求ごと・クライアントごとに返す。表示用の状態更新はセッション内の発行順で適用し、古い世代の更新や完了通知を破棄する。経路探索など発行順に戻らない非同期処理に限り、計算元の状態を結果受理時に照合する。

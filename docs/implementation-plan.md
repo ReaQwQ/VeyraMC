@@ -13,6 +13,8 @@ The [product specification](product-specification.md) defines the requirements. 
 
 **Exit criteria** — Document reproducible local environments for both versions and the known eligibility or open conditions for online authentication. Synthetic and local tests can proceed while approval is pending. Mark online connectivity as supported only after M1-03.
 
+See [authentication and server policy](protocol-compatibility.md#authentication-and-server-policy) for the M0-02 findings and the remaining approval work.
+
 ## M1 — Basic 767 Connectivity and UI
 
 | Issue | Priority and dependencies | Deliverables and verification |
@@ -22,6 +24,8 @@ The [product specification](product-specification.md) defines the requirements. 
 | M1-03 Accounts and online authentication | P0, eligibility confirmed in M0-02, M1-01, M1-02 | Add, edit, and delete accounts, show authentication state, and store credentials. On both versions, check encrypted online joins, expiration, revocation, and state after deletion. Split storage and account management from authentication and connectivity. Verify credentials stay out of diagnostic views, logs, and exports. |
 
 **Exit criteria** — Launch, connect, display state, disconnect, and exit with both versions. Verify one failed client leaves other clients operable. If official online connectivity in M1-03 is unverified, mark M1 as partial and proceed with work independent of M1-03.
+
+For M1-01, follow the [protocol evidence requirements](protocol-compatibility.md#implementation-approach). In M1-02, establish the shared styles while building Servers and Clients and apply the [selection and action rules](ui-design.md#selection-and-actions) to both pages. M4-01 is where the [UI acceptance checks](ui-design.md#windows-and-rendering) cover both themes, motion, and Windows behavior.
 
 ## M2 — Workspace and Diagnostics
 
