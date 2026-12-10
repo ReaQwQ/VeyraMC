@@ -18,7 +18,10 @@ Use English for `AGENTS.md`, `CHANGELOG.md`, issue and PR templates, commit mess
 
 1. Make the requested changes and review the diff.
 2. Run [local verification](development.md#verification) and any checks specific to the change. Review the staged diff and commit with Conventional Commits.
-3. Use a standard fast-forward push when publishing owner work. GitHub Actions runs after a push to the default branch.
+3. Confirm the remote branch is the expected fast-forward base. An owner request normally includes a standard push to `origin` without a separate push instruction.
+4. Check the GitHub Actions result for the pushed commit and report it.
+
+Hold the push and report the blocker if the change may expose sensitive information, lacks permission for public distribution, fails validation, or conflicts with remote changes. Follow any explicit instruction to keep work local. History rewrites, force pushes, tag creation, and release publication require separate explicit instructions.
 
 ## Commits
 

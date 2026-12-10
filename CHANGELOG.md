@@ -14,3 +14,4 @@
 - Added concise English and Japanese READMEs with a roadmap, usage guidance, and credits for the official Deluxe Seal (Clean) SVG.
 - Distinguished the owner's direct push workflow from external contributors' PR, CI, and review requirements.
 - Made English the repository default and paired the documentation, contribution guide, and security policy with Japanese versions.
+- Made ordinary pushes and GitHub Actions verification part of owner-requested work.
