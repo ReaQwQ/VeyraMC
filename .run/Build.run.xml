@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cargo Build" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
+    <option name="command" value="build --locked" />
+    <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+    <method v="2" />
+  </configuration>
+</component>

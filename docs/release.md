@@ -1,0 +1,15 @@
+# バージョンとリリース
+
+## バージョン
+
+`Cargo.toml` の `package.version` をアプリのバージョンの定義元とし、`MAJOR.MINOR.PATCH` を使う。1.0.0 以降は公開仕様の非互換変更で MAJOR、後方互換の機能追加で MINOR、後方互換の修正で PATCH を上げる。初期開発の `0.y.z` では機能追加や非互換変更で MINOR、互換性のある修正で PATCH を上げる。非互換変更は変更履歴に影響と移行方法を記す。[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
+
+初期化時のタグは作成しない。タグは公開するリリースごとに一つ作り、`vMAJOR.MINOR.PATCH` の形式にする。
+
+## リリース手順
+
+1. リリース PR で `Cargo.toml` の版を確定し、`cargo update --workspace` でロックファイルを同期する。差分に意図しない依存更新がないことを確認する。初回リリースの版として現在の開発版の番号を使う場合は、その番号を確認する。
+2. [CHANGELOG.md](../CHANGELOG.md) の公開対象を `## MAJOR.MINOR.PATCH - YYYY-MM-DD` へ移し、今後の変更用に `Unreleased` を残す。リリースノートはこの節から作る。
+3. [通常の検証](development.md#検証) と CI を通す。リリースするコミットで `cargo build --release --locked` を実行し、対象環境で配布用の実行ファイルを起動・終了できることを確認する。
+4. リリース PR をマージした後、公開権限を持つメンテナーが、対象コミット上のマニフェスト、Cargo.lock のアプリの版、変更履歴の見出しを照合する。対象コミットに注釈付きの `vMAJOR.MINOR.PATCH` タグを作成し、同じタグで GitHub Release を公開する。配布物があれば、検証したリリースビルドを添付する。
+5. 公開したタグと成果物は固定する。訂正が必要な場合は、修正内容に応じた新しいバージョンを発行する。

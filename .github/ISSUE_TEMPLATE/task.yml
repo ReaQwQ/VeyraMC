@@ -1,0 +1,16 @@
+name: Task
+description: 開発基盤、保守、ドキュメントなどの作業を記録する
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: 目的と作業範囲
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 完了条件
+      description: 成果物と確認方法を記載してください。
+    validations:
+      required: true

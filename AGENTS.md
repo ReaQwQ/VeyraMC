@@ -1,0 +1,6 @@
+# VeyraMC の開発規約
+
+- Cargo と `Cargo.lock` を CLI、IDE、CI で共用する。変更後は [開発手順](docs/development.md#検証) に従って `tools/verify.ps1` を実行する。
+- UI イベントループをブロックしない。[基本設計](docs/architecture.md) と [Rust コード規約](docs/coding-standards.md) に従い、依存関係や対応環境の重要な変更は [技術選定](docs/technology.md) に記録する。
+- 認証情報、実運用のサーバー設定、ユーザー固有のパス、IDE のローカル設定をコミットしない。外部から追加するアセットには出典とライセンスを添える。
+- コミットと PR は [リポジトリ運用](docs/repository.md)、バージョンとタグは [リリース手順](docs/release.md) に従う。
