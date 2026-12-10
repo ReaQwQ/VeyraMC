@@ -13,3 +13,4 @@
 
 - README を英語・日本語に整備し、公式 Deluxe Seal (Clean) SVG の出典とライセンスをクレジットに記載。
 - 日英 README の構成を簡潔にし、開発状況、ロードマップ、利用上の注意を整理。
+- オーナーの通常 push と外部 Contributor の PR・CI・レビューの運用を区別。
