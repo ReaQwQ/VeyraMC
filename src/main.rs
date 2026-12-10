@@ -1,14 +1,4 @@
-use eframe::egui;
-
-struct VeyraMc;
-
-impl eframe::App for VeyraMc {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("VeyraMC");
-        });
-    }
-}
+mod ui;
 
 fn main() -> eframe::Result {
     eframe::run_native(
@@ -17,6 +7,6 @@ fn main() -> eframe::Result {
             renderer: eframe::Renderer::Glow,
             ..Default::default()
         },
-        Box::new(|_| Ok(Box::new(VeyraMc))),
+        Box::new(|_| Ok(Box::new(ui::VeyraMc))),
     )
 }

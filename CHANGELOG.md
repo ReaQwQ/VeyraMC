@@ -16,3 +16,4 @@
 - Distinguished the owner's direct push workflow from external contributors' PR, CI, and review requirements.
 - Made English the repository default and paired the documentation, contribution guide, and security policy with Japanese versions.
 - Made ordinary pushes and GitHub Actions verification part of owner-requested work.
+- Moved window rendering to `src/ui/` and defined the UI-independent Core boundary within the single Cargo package.

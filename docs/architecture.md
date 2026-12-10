@@ -4,11 +4,13 @@
 
 ## Current Structure
 
-`src/main.rs` starts eframe and opens a window with native OS decorations. This exercises the event loop, OpenGL context, and initial egui rendering. Put static assets in `assets/` when needed. Use `tests/` for integration tests of behavior observable from outside the application.
+`src/main.rs` initializes the application and starts eframe with the Glow renderer and native OS window decorations. `src/ui/` owns the current window contents. This exercises the event loop, OpenGL context, and initial egui rendering. Put static assets in `assets/` when needed. Use `tests/` for integration tests of behavior observable from outside the application.
 
 ## Feature Boundaries
 
-Implement the [product specification](product-specification.md) incrementally in a single Cargo package. Add modules when work starts on the features that need them.
+Implement the [product specification](product-specification.md) in the existing single Cargo package. Defer a Cargo workspace or crate split until a concrete need arises. Keep startup configuration and component initialization in `src/main.rs`. Put egui and eframe presentation code in `src/ui/`, and put application operations, networking, game state, storage, and diagnostics in `src/core/` as they are implemented.
+
+Within the application, dependencies flow from startup to UI and Core, and from UI to Core. Core types and operations must be independent of `src/ui/`, egui, and eframe. UI sends requests using Core types and converts Core results and read-only snapshots into presentation state. Add modules and directories with their first use, keeping types and functions concrete until a shared need emerges.
 
 | Responsibility | Owned data and interfaces |
 | --- | --- |
